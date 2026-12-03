@@ -1,0 +1,33 @@
+# TEMPORARY: one-off export of the real training data from Railway. Delete after the CSV is downloaded.
+name: export-training-data
+
+on:
+  push:
+    branches: [claude/optimistic-noether-so36gb]
+    paths: [".github/workflows/export-training-data.yml", ".github/export_training_data.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend packages
+        run: pip install -r backend/requirements.txt
+      - name: Export training data (read-only)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
+        run: python .github/export_training_data.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: training_data
+          path: training_data.csv
+          retention-days: 1

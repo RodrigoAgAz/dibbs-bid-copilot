@@ -397,6 +397,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rfq/dibbs-batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dibbs Batch File
+         * @description The broker's bids as a DIBBS batch quote file, to upload on DIBBS themselves. Submits nothing.
+         */
+        post: operations["dibbs_batch_file_api_rfq_dibbs_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rfq/{solicitation_number}": {
         parameters: {
             query?: never;
@@ -590,7 +610,7 @@ export interface paths {
         put?: never;
         /**
          * Simulate Reply
-         * @description Demo mode only: feed a supplier reply through the same inbound pipeline as the webhook.
+         * @description Offline (fixture) demo mode only: feed a supplier reply through the same inbound pipeline as the webhook.
          */
         post: operations["simulate_reply_api_quote_requests__qr_id__simulate_reply_post"];
         delete?: never;
@@ -1325,6 +1345,22 @@ export interface components {
             };
             /** Checks */
             checks: components["schemas"]["HealthCheckOut"][];
+        };
+        /** DibbsBatchIn */
+        DibbsBatchIn: {
+            /** Line Ids */
+            line_ids?: number[] | null;
+        };
+        /** DibbsBatchOut */
+        DibbsBatchOut: {
+            /** Filename */
+            filename: string;
+            /** Content */
+            content: string;
+            /** Lines */
+            lines: number;
+            /** Warnings */
+            warnings: string[];
         };
         /** DraftRequestsIn */
         DraftRequestsIn: {
@@ -2294,6 +2330,10 @@ export interface components {
             email_sender_name?: string | null;
             /** Email Signature */
             email_signature?: string | null;
+            /** Dibbs Profile */
+            dibbs_profile?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** SettingsOut */
         SettingsOut: {
@@ -2351,6 +2391,10 @@ export interface components {
             email_sender_name: string | null;
             /** Email Signature */
             email_signature: string | null;
+            /** Dibbs Profile */
+            dibbs_profile?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Loading Fscs
              * @default []
@@ -3395,6 +3439,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dibbs_batch_file_api_rfq_dibbs_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DibbsBatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DibbsBatchOut"];
                 };
             };
             /** @description Validation Error */

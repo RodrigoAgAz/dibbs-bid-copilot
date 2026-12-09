@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BadgeDollarSign, Check, Lock, MailCheck, Radar, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { CATEGORY_ICON } from "@/components/categories";
 import { Button } from "@/components/ui/button";
-import { api, errorMessage } from "@/lib/api/client";
-import { CATEGORIES } from "@/lib/format";
+import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { CATEGORIES, formatDate, formatSolicitation, money, num, pct, plural } from "@/lib/format";
 import { AUTH_PAGES } from "@/lib/flags";
 import { useAuthOptions } from "@/lib/hooks";
 
@@ -61,6 +62,14 @@ export default function LandingPage() {
   const demo = !!options.data?.public_demo;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const top = useQuery({
+    queryKey: ["public-top-lines"],
+    queryFn: async () => unwrap(await api.GET("/api/public/top-lines")),
+    enabled: demo,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const preview = top.data?.[0];
 
   async function exploreDemo() {
     setBusy(true);
@@ -98,7 +107,7 @@ export default function LandingPage() {
               "radial-gradient(60% 50% at 75% 20%, hsl(var(--brand-gold) / 0.18), transparent 70%), radial-gradient(50% 60% at 10% 90%, hsl(var(--primary) / 0.12), transparent 70%)",
           }}
         />
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 py-20 sm:py-28 lg:grid-cols-[1.25fr_1fr]">
+        <div className={`mx-auto grid max-w-6xl items-center gap-14 px-4 py-20 sm:py-28 ${preview ? "lg:grid-cols-[1.25fr_1fr]" : ""}`}>
           <div className="text-center lg:text-left">
             <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur lg:mx-0">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
@@ -115,7 +124,7 @@ export default function LandingPage() {
             <div className="mt-9">{ctas}</div>
             {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
             <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground lg:justify-start">
-              {["No setup to try", "Never submits bids", "Built on real DLA awards"].map((t) => (
+              {["No setup to try", "You submit on DIBBS yourself", "Built on real DLA awards"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-primary" />
                   {t}
@@ -123,7 +132,7 @@ export default function LandingPage() {
               ))}
             </ul>
           </div>
-          <ProductPreview />
+          {preview && <ProductPreview line={preview} />}
         </div>
       </section>
 
@@ -215,41 +224,40 @@ export default function LandingPage() {
   );
 }
 
-/** A stylised picture of one recommendation: illustrative, not live data. */
-function ProductPreview() {
-  const curve = "M0,8 C60,10 110,18 150,40 S230,96 300,104";
+type TopLine = Schemas["TopLine"];
+
+/** One real open DIBBS solicitation, priced the way the demo workspace sees it today. */
+function ProductPreview({ line }: { line: TopLine }) {
   return (
-    <div className="relative mx-auto w-full max-w-md" aria-hidden>
+    <div className="relative mx-auto w-full max-w-md" data-testid="live-preview">
       <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-primary/20 via-transparent to-[hsl(var(--brand-gold)/0.25)] blur-2xl" />
       <div className="rounded-2xl border bg-card p-6 shadow-xl">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-xs text-muted-foreground">Track shoe assembly · Qty 40</div>
-            <div className="mt-0.5 text-sm font-semibold">Recommendation</div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-success">
+              <span className="h-1.5 w-1.5 rounded-full bg-success" /> Open on DIBBS now
+            </div>
+            <div className="mt-1 truncate text-sm font-semibold" title={line.nomenclature ?? ""}>
+              {line.nomenclature ?? "Unnamed item"}
+            </div>
+            <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+              {formatSolicitation(line.solicitation_number)} · Qty {num(line.quantity)} {line.unit_of_issue}
+              {line.return_by_date ? ` · due ${formatDate(line.return_by_date)}` : ""}
+            </div>
           </div>
           <span className="rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">BID</span>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-3">
-          <PreviewStat label="Bid" value="$412.50" strong />
-          <PreviewStat label="Chance to win" value="64%" />
-          <PreviewStat label="Expected profit" value="$2,180" />
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <PreviewStat label="Recommended bid" value={money(line.recommended_bid)} strong />
+          <PreviewStat label="Chance to win at this bid" value={pct(line.p_win)} />
         </div>
-        <div className="mt-6 text-xs text-muted-foreground">Chance to win at each price</div>
-        <svg viewBox="0 0 300 112" preserveAspectRatio="none" className="mt-2 h-28 w-full">
-          <defs>
-            <linearGradient id="lp-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="hsl(var(--primary))" stopOpacity="0.25" />
-              <stop offset="1" stopColor="hsl(var(--primary))" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={`${curve} L300,112 L0,112 Z`} fill="url(#lp-fill)" />
-          <path d={curve} fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-          <line x1="138" x2="138" y1="0" y2="112" stroke="hsl(var(--brand-gold))" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-          
-        </svg>
-        <div className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-          Last two awards held at $415. Bidding just under keeps a strong chance at a healthy margin.
-        </div>
+        {line.range_low != null && line.range_high != null && (
+          <div className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+            Winning price likely between <b className="num text-foreground">{money(line.range_low)}</b> and{" "}
+            <b className="num text-foreground">{money(line.range_high)}</b>
+            {line.n_prior_awards ? `, from ${plural(line.n_prior_awards, "past award")} for this part` : ""}.
+          </div>
+        )}
       </div>
     </div>
   );

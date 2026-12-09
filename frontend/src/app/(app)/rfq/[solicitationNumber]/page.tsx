@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Badge, Label, Tip } from "@/components/ui/misc";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { DibbsExportButton } from "@/components/dibbs-export";
 import { useMe, useShowMaths } from "@/lib/hooks";
 import { competitors, priceStory, type Award } from "@/lib/insights";
 import { REFERENCE_LABELS, countdown, formatDate, formatDateTime, formatNsn, formatSolicitation, isDemoSolicitation, modelLabel, money, num, pct, plural } from "@/lib/format";
@@ -619,6 +620,7 @@ function RecommendationCard({ line, sn }: { line: Line; sn: string }) {
           <div className="flex flex-wrap items-end gap-3">
             <ActualBid line={line} sn={sn} />
             {(line.outcome as { won?: boolean } | null)?.won && <ActualCost line={line} sn={sn} />}
+            {!r.no_bid && <DibbsExportButton lineIds={[line.id]} />}
           </div>
         </div>
         {maths && ex.evaluation && typeof ex.evaluation === "object" ? <EvaluationBox ev={ex.evaluation as EvaluationInfo} /> : null}

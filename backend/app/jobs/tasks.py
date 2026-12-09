@@ -177,14 +177,6 @@ def queue_engine_refresh_if_needed() -> str | None:
     return enqueue_unique(refresh_all_recommendations_job, ENGINE_VERSION, job_timeout=2 * 3600)
 
 
-def demo_refresh_job() -> list:
-    """Simulated supplier quotes on real lines for demo orgs (default queue: serialized with the ingest)."""
-    from app.services.demo_refresh import refresh_demo_orgs
-
-    with session_scope() as db:
-        return refresh_demo_orgs(db)
-
-
 # .1: re-score the active model by history depth; .2: recent-data protocol + deployed refit (held-out twin kept)
 MODEL_CODE_VERSION = "lgbm_quantile_v2.3"  # bump when the training code changes: one retrain is queued
 

@@ -430,7 +430,7 @@ def refresh_line_for_org(db: Session, org_id: int, line: SolicitationLine) -> Re
 #      deadlines, exceptions and evaluation factors shown,
 # 13 = fulfilment losses in expected profit, sensitivity scenarios per line, portfolio limits (capital, awards, hours,
 #      supplier concentration) in services/portfolio.py.
-ENGINE_VERSION = "13"
+ENGINE_VERSION = "14"  # 14: recompute after the made-up demo quotes were purged
 
 
 def refresh_all_recommendations(db: Session) -> dict:

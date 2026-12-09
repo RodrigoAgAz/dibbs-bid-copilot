@@ -46,7 +46,8 @@ def bootstrap() -> None:
     migrate()
     _maybe_queue_initial_live_load()
     _maybe_queue_engine_refresh()
-    if get_settings().auto_seed:
+    _purge_dummy_data()
+    if get_settings().auto_seed and get_settings().connector_mode == "fixture":
         from sqlalchemy import func, select
 
         from app.db import session_scope
@@ -63,6 +64,19 @@ def bootstrap() -> None:
             typer.echo(f"AUTO_SEED: {n} organization(s) present, skipping seed")
     _maybe_switch_catalog()
     _secure_accounts()
+
+
+def _purge_dummy_data() -> None:
+    """Live deployments carry real DIBBS data only: drop anything the demo seed or the old demo refresher made up."""
+    if get_settings().connector_mode == "fixture":
+        return
+    from app.db import session_scope
+    from app.services.purge_dummy import purge_dummy_data
+
+    with session_scope() as db:
+        removed = purge_dummy_data(db)
+    if removed:
+        typer.echo(f"purged made-up data: {removed}")
 
 
 def _secure_accounts() -> None:
@@ -163,6 +177,8 @@ def seed(
 ) -> None:
     """Create demo organizations, history, today's RFQs, quotes and a trained model."""
     _setup_logging()
+    if get_settings().connector_mode != "fixture":
+        raise typer.BadParameter("The demo seed writes made-up data: it only runs with CONNECTOR_MODE=fixture")
     from app.seed.demo import run_seed
 
     run_seed(force_synthetic=force_synthetic, skip_train=skip_train)

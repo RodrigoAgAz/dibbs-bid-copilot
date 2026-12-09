@@ -402,10 +402,82 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
+        <DibbsProfile value={(s.dibbs_profile ?? null) as Profile | null} onChange={(v) => set("dibbs_profile", v)} />
         <Notifications />
         <Team />
       </div>
     </WriteGuard>
+  );
+}
+
+type Profile = Record<string, string>;
+type ProfileField = { key: string; label: string; options?: [string, string][]; placeholder?: string; hint?: string };
+
+/** DIBBS's own codes (BatchFormat.aspx). These are the representations DIBBS asks on every quote. */
+const PROFILE_FIELDS: ProfileField[] = [
+  { key: "quoter_cage", label: "Your CAGE code", placeholder: "5 characters" },
+  { key: "quote_for_cage", label: "Quoting for CAGE (if different)", placeholder: "Same as yours" },
+  {
+    key: "business_code",
+    label: "Business size and type",
+    options: [["B", "Small business"], ["M", "Small disadvantaged business"], ["A", "Large / other business"], ["C", "Nonprofit"], ["E", "Educational institution"], ["F", "HBCU"], ["G", "JWOD nonprofit agency"], ["P", "Minority institution"], ["X", "Intragovernmental"]],
+  },
+  { key: "manufacturer_dealer", label: "You are a", options: [["DD", "Dealer"], ["MM", "Manufacturer"], ["QD", "Qualified supplier list dealer"], ["QM", "Qualified supplier list manufacturer"]] },
+  {
+    key: "end_product",
+    label: "Buy American end product",
+    options: [["D", "Domestic end products"], ["Q", "Qualifying country"], ["QA", "Qualifying country (FTA, not CA/AU)"], ["QE", "Qualifying country (FTA alt.)"], ["N", "Free Trade Agreement country"], ["C", "Canadian"], ["NQ", "Non-qualifying country"], ["O", "Other foreign"]],
+  },
+  { key: "end_product_country", label: "End product country (2 letters)", placeholder: "Only for qualifying / FTA countries" },
+  { key: "affirmative_action", label: "Affirmative action program", options: [["Y6", "Developed and on file"], ["N6", "Not developed / not on file"], ["NH", "No previous contracts subject to it"], ["NA", "Not applicable"]] },
+  { key: "previous_contracts", label: "Previous contracts and compliance reports", options: [["Y4", "Participated and filed"], ["Y5", "Participated, not filed"], ["N4", "Not participated"], ["NA", "Not applicable"]] },
+  { key: "adr", label: "Alternate dispute resolution (DLAD 5452.233-9001)", options: [["A", "Agree"], ["B", "Do not agree"]] },
+  { key: "hazmat", label: "Hazardous material delivered", options: [["N", "No"], ["Y", "Yes"]] },
+  { key: "material", label: "Material offered", options: [["0", "New"], ["1", "Used"], ["2", "Reconditioned"], ["3", "Remanufactured"], ["4", "Unused former government surplus"]] },
+  { key: "child_labor", label: "Forced or indentured child labor (FAR 52.222-18)", options: [["N", "No"], ["U", "May supply, not aware of any use"], ["Y", "Yes"]] },
+  { key: "discount_terms", label: "Prompt payment discount", options: [["1", "Net 30"], ["10", "2% 10 days"], ["3", "1/2% 20 days"], ["6", "1/2% 10 days"], ["8", "1/4% 20 days"]] },
+  { key: "days_valid", label: "Days your quote is valid", placeholder: "90" },
+];
+
+/** The broker's company-level answers for the DIBBS batch quote file (saved with the other settings). */
+function DibbsProfile({ value, onChange }: { value: Profile | null; onChange: (v: Profile) => void }) {
+  const p = value ?? {};
+  const put = (k: string, v: string) => onChange({ ...p, [k]: v });
+  return (
+    <Card className="lg:col-span-2" data-testid="dibbs-profile">
+      <CardHeader>
+        <CardTitle>DIBBS quoting profile</CardTitle>
+        <CardDescription>
+          Your answers to the questions DIBBS asks on every quote. They fill in the batch quote file you export from the lines list
+          and upload on DIBBS yourself. You remain responsible for them: check each one, nothing here is a default.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {PROFILE_FIELDS.map((f) => (
+          <div key={f.key} className="grid gap-1.5">
+            <Label htmlFor={`dibbs-${f.key}`}>{f.label}</Label>
+            {f.options ? (
+              <NativeSelect id={`dibbs-${f.key}`} className="h-8 text-xs" value={p[f.key] ?? ""} onChange={(e) => put(f.key, e.target.value)}>
+                <option value="">Choose…</option>
+                {f.options.map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                ))}
+              </NativeSelect>
+            ) : (
+              <Input
+                id={`dibbs-${f.key}`}
+                className="h-8 text-xs uppercase"
+                value={p[f.key] ?? ""}
+                placeholder={f.placeholder}
+                onChange={(e) => put(f.key, e.target.value.toUpperCase())}
+              />
+            )}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   );
 }
 

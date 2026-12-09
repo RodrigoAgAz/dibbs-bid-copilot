@@ -22,7 +22,7 @@ from app.models import Organization, OrgSettings, RefreshToken, User, UserRole
 log = logging.getLogger(__name__)
 
 DEMO_VIEWER_EMAIL = "demo@atlas-demo.example.com"
-DEMO_VIEWER_ORG = "Atlas Federal Supply (demo)"
+DEMO_VIEWER_ORG = "Demo workspace"
 
 
 def _seeded_demo_accounts() -> list[tuple[str, str]]:

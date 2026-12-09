@@ -934,6 +934,48 @@
         }
       }
     },
+    "/api/rfq/dibbs-batch": {
+      "post": {
+        "tags": [
+          "rfq"
+        ],
+        "summary": "Dibbs Batch File",
+        "description": "The broker's bids as a DIBBS batch quote file, to upload on DIBBS themselves. Submits nothing.",
+        "operationId": "dibbs_batch_file_api_rfq_dibbs_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DibbsBatchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DibbsBatchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rfq/{solicitation_number}": {
       "get": {
         "tags": [
@@ -1422,7 +1464,7 @@
           "quotes"
         ],
         "summary": "Simulate Reply",
-        "description": "Demo mode only: feed a supplier reply through the same inbound pipeline as the webhook.",
+        "description": "Offline (fixture) demo mode only: feed a supplier reply through the same inbound pipeline as the webhook.",
         "operationId": "simulate_reply_api_quote_requests__qr_id__simulate_reply_post",
         "parameters": [
           {
@@ -3444,6 +3486,58 @@
           "checks"
         ],
         "title": "DataHealthOut"
+      },
+      "DibbsBatchIn": {
+        "properties": {
+          "line_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Ids"
+          }
+        },
+        "type": "object",
+        "title": "DibbsBatchIn"
+      },
+      "DibbsBatchOut": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "content",
+          "lines",
+          "warnings"
+        ],
+        "title": "DibbsBatchOut"
       },
       "DraftRequestsIn": {
         "properties": {
@@ -6362,6 +6456,18 @@
               }
             ],
             "title": "Email Signature"
+          },
+          "dibbs_profile": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dibbs Profile"
           }
         },
         "type": "object",
@@ -6517,6 +6623,18 @@
               }
             ],
             "title": "Email Signature"
+          },
+          "dibbs_profile": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dibbs Profile"
           },
           "loading_fscs": {
             "items": {

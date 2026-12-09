@@ -117,6 +117,11 @@ class Settings(BaseSettings):
         return v
 
     @property
+    def simulated_replies(self) -> bool:
+        """The "simulate the supplier's reply" demo tool: offline (fixture) deployments only, never on live data."""
+        return self.demo_mode and self.connector_mode == "fixture"
+
+    @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
 

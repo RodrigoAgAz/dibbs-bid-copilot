@@ -3,139 +3,143 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { BadgeDollarSign, BarChart3, FileSearch, Inbox, Lock, MailCheck, ShieldCheck, Target } from "lucide-react";
+import { ArrowRight, BadgeDollarSign, Check, Lock, MailCheck, Radar, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { CATEGORY_ICON } from "@/components/categories";
 import { Button } from "@/components/ui/button";
-import { api, errorMessage, unwrap } from "@/lib/api/client";
-import { CATEGORIES, formatDate, formatSolicitation, money, num, pct, plural } from "@/lib/format";
+import { api, errorMessage } from "@/lib/api/client";
+import { CATEGORIES } from "@/lib/format";
 import { AUTH_PAGES } from "@/lib/flags";
-import { useAuthOptions, useDataHealth } from "@/lib/hooks";
+import { useAuthOptions } from "@/lib/hooks";
+
+/** Sign-up while it is open; otherwise the login page, so the buttons never come up empty. */
+const ACCOUNT = AUTH_PAGES ? { href: "/signup", label: "Create your account" } : { href: "/login", label: "Log in" };
 
 const STEPS = [
   {
-    icon: Inbox,
-    title: "Every new solicitation in your categories",
-    body: "Each DIBBS posting is pulled in as it lands, filtered to the weapon systems you sell parts for, with buyer, set-aside, delivery, inspection and approved-source details.",
+    icon: Radar,
+    title: "It reads every solicitation",
+    body: "New DIBBS postings in your categories are pulled in the moment they land, with the part's full award history attached.",
   },
   {
-    icon: FileSearch,
-    title: "The part's price history",
-    body: "Past awards for the same part (who won, at what unit price and quantity) from the RFQ's procurement history and DLA award postings.",
-  },
-  {
-    icon: BarChart3,
-    title: "A calibrated winning-price range",
-    body: "A quantile model predicts where the winning unit price will land, with ranges that are checked to cover the real outcome as often as they claim.",
+    icon: Sparkles,
+    title: "It predicts the winning price",
+    body: "A model trained on real DLA awards tells you where the price will land and how likely you are to win at each bid.",
   },
   {
     icon: Target,
-    title: "The bid that pays best",
-    body: "Your landed cost from supplier quotes, then the price that maximizes win probability × margin × quantity. You review it and submit on DIBBS yourself.",
+    title: "You bid with confidence",
+    body: "Your supplier cost in, the most profitable bid out. You review it and submit on DIBBS yourself.",
   },
 ];
 
 const FEATURES = [
   {
     icon: MailCheck,
-    title: "Supplier quotes without the inbox work",
-    body: "Draft RFQ emails to approved sources and past winners in one click. Replies are read automatically: price, lead time, minimums, validity.",
+    title: "Supplier quotes on autopilot",
+    body: "RFQ emails to approved sources in one click. Replies are read for you: price, lead time, minimums.",
   },
   {
     icon: BadgeDollarSign,
-    title: "Landed cost, not just unit cost",
-    body: "Freight, packaging, inspection and first-article allowances, payment-term financing and overhead are folded in, and your minimum margin is enforced.",
+    title: "Real landed cost",
+    body: "Freight, packaging, inspection and financing folded in, with your minimum margin enforced on every line.",
   },
   {
     icon: ShieldCheck,
     title: "You stay in control",
-    body: "The Invisible Hand never submits anything to DIBBS. Every recommendation shows its reasoning, similar past awards and the risk of losing.",
+    body: "Nothing is ever submitted for you. Every recommendation explains itself, so you can check it in seconds.",
   },
   {
     icon: Lock,
     title: "Your data stays yours",
-    body: "Supplier contacts, quotes and bid history are isolated per company. Only public DLA data is shared across accounts.",
+    body: "Suppliers, quotes and bid history are private to your company. Only public DLA data is shared.",
   },
 ];
 
 export default function LandingPage() {
   const router = useRouter();
   const options = useAuthOptions();
-  const health = useDataHealth();
+  const demo = !!options.data?.public_demo;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const live = health.data && health.data.connector_mode !== "fixture";
-  const top = useQuery({
-    queryKey: ["public-top-lines"],
-    queryFn: async () => unwrap(await api.GET("/api/public/top-lines")),
-    enabled: !!options.data?.public_demo,
-    staleTime: 10 * 60_000,
-    retry: false,
-  });
 
-  async function exploreDemo(target = "/dashboard") {
+  async function exploreDemo() {
     setBusy(true);
     setError(null);
     const { error } = await api.POST("/api/auth/demo");
     setBusy(false);
     if (error) return setError(errorMessage(error));
-    router.replace(target);
+    router.replace("/dashboard");
     router.refresh();
   }
 
+  const ctas = (
+    <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+      {demo && (
+        <Button size="lg" onClick={exploreDemo} disabled={busy} data-testid="landing-demo" className="gap-2">
+          {busy ? "Opening the demo…" : "Try the live demo"}
+          {!busy && <ArrowRight className="h-4 w-4" />}
+        </Button>
+      )}
+      <Button size="lg" variant={demo ? "outline" : "default"} asChild>
+        <Link href={ACCOUNT.href}>{ACCOUNT.label}</Link>
+      </Button>
+    </div>
+  );
+
   return (
     <div>
-      <section className="border-b bg-gradient-to-b from-primary/5 to-background">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-primary">For the small suppliers who keep US weapon systems running</p>
-          <h1 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-5xl">
-            Price every DIBBS solicitation in minutes, not hours.
-          </h1>
-          <p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
-            DLA posts thousands of solicitations a week for parts of tanks, rifles, grenade launchers, rocket launchers and night-vision gear.
-            The Invisible Hand reads every one in your categories, pulls the part&apos;s award history, predicts the winning price, collects
-            supplier quotes and recommends the bid with the best expected profit.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            {options.data?.public_demo && (
-              <Button size="lg" onClick={() => exploreDemo()} disabled={busy} data-testid="landing-demo">
-                {busy ? "Opening the demo…" : "Explore the live demo"}
-              </Button>
-            )}
-            {AUTH_PAGES && (
-              <Button size="lg" variant={options.data?.public_demo ? "outline" : "default"} asChild>
-                <Link href="/signup">Create your account</Link>
-              </Button>
-            )}
+      {/* Hero */}
+      <section className="relative overflow-hidden border-b">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            background:
+              "radial-gradient(60% 50% at 75% 20%, hsl(var(--brand-gold) / 0.18), transparent 70%), radial-gradient(50% 60% at 10% 90%, hsl(var(--primary) / 0.12), transparent 70%)",
+          }}
+        />
+        <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 py-20 sm:py-28 lg:grid-cols-[1.25fr_1fr]">
+          <div className="text-center lg:text-left">
+            <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur lg:mx-0">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              AI pricing for DLA suppliers
+            </p>
+            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl sm:leading-[1.1]">
+              Know the winning price
+              <span className="block text-primary">before you bid.</span>
+            </h1>
+            <p className="mx-auto mt-6 max-w-xl text-lg text-muted-foreground lg:mx-0">
+              The Invisible Hand reads every DIBBS solicitation in your categories, predicts what DLA will pay, and tells you the bid
+              that earns the most. Minutes per line, not hours.
+            </p>
+            <div className="mt-9">{ctas}</div>
+            {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+            <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground lg:justify-start">
+              {["No setup to try", "Never submits bids", "Built on real DLA awards"].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-primary" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
-          {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-          {options.data?.public_demo && AUTH_PAGES && <p className="mt-3 text-xs text-muted-foreground">The demo is read-only and needs no sign-up.</p>}
-          {live && health.data && (
-            <dl className="mt-12 grid max-w-3xl grid-cols-2 gap-6 sm:grid-cols-4" data-testid="live-stats">
-              <Stat label="Open RFQ lines tracked" value={num(health.data.open_rfq_lines)} />
-              <Stat label="Award prices on file" value={num(health.data.award_rows)} />
-              <Stat label="NSNs with price history" value={num(health.data.nsns_with_history)} />
-              <Stat label="Newest DIBBS posting" value={formatDate(health.data.newest_rfq_posting_date)} />
-            </dl>
-          )}
+          <ProductPreview />
         </div>
       </section>
 
-      <section className="border-b" aria-labelledby="prices-heading" data-testid="landing-categories">
-        <div className="mx-auto max-w-6xl px-4 py-10">
-          <h2 id="prices-heading" className="text-xl font-semibold">
-            What it prices
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Spare parts DLA buys every day, in five supply classes.</p>
-          <ul className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-5">
+      {/* Categories */}
+      <section className="border-b bg-muted/30" aria-label="What it prices">
+        <div className="mx-auto max-w-6xl px-4 py-8">
+          <p className="text-center text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Spare parts for the systems DLA buys every day
+          </p>
+          <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
             {CATEGORIES.map((c) => {
               const Icon = CATEGORY_ICON[c.fsc];
               return (
-                <li key={c.fsc} className="rounded-xl border bg-card p-4">
-                  {Icon && <Icon className="h-7 w-7 text-primary" />}
-                  <div className="mt-3 text-sm font-semibold">{c.title}</div>
-                  <div className="mt-0.5 text-xs text-muted-foreground">{c.blurb}</div>
-                  <div className="mt-2 font-mono text-[11px] text-muted-foreground">FSC {c.fsc}</div>
+                <li key={c.fsc} className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  {Icon && <Icon className="h-5 w-5" />}
+                  {c.title}
                 </li>
               );
             })}
@@ -143,144 +147,119 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {health.data?.model?.real_data && health.data.model.median_abs_pct_error != null && health.data.model.test_rows ? (
-        <section className="border-b bg-card">
-          <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:grid-cols-[1.2fr_2fr] sm:items-center" data-testid="accuracy">
-            <div>
-              <h2 className="text-xl font-semibold">Measured, not promised</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                The pricing model is tested on the {num(health.data.model.test_rows)} most recent real DIBBS awards it never saw during
-                training, and retrained every week as new awards post. Parts DLA has never bought are much harder to price: for those the
-                app shows what similar parts sold for and asks for a supplier quote first.
-              </p>
-            </div>
-            <dl className="grid grid-cols-3 gap-4">
-              <Stat
-                label={
-                  health.data.model.with_history?.median_abs_pct_error != null
-                    ? "Median error, parts with price history"
-                    : "Median price error"
-                }
-                value={`${Math.round((health.data.model.with_history?.median_abs_pct_error ?? health.data.model.median_abs_pct_error) * 100)}%`}
-              />
-              <Stat
-                label="Winning price inside the 80% range"
-                value={health.data.model.coverage_80 != null ? `${Math.round(health.data.model.coverage_80 * 100)}%` : "—"}
-              />
-              <Stat
-                label="Winning price inside the 90% range"
-                value={health.data.model.coverage_90 != null ? `${Math.round(health.data.model.coverage_90 * 100)}%` : "—"}
-              />
-            </dl>
-            {health.data.live_track_record && health.data.live_track_record.n >= 20 ? (
-              <p className="text-xs text-muted-foreground sm:col-span-2" data-testid="live-track-record">
-                Live since {formatDate(health.data.live_track_record.since)}: of {num(health.data.live_track_record.n)} solicitations priced
-                before their award, the winning price fell inside the predicted 80% range {pct(health.data.live_track_record.coverage_80)}{" "}
-                of the time (median error {pct(health.data.live_track_record.median_abs_pct_error)}).
-              </p>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      {top.data && top.data.length > 0 && (
-        <section className="mx-auto max-w-6xl px-4 pt-14" data-testid="top-lines">
-          <h2 className="text-xl font-semibold">Live right now</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Three open DLA solicitations from today&apos;s data, priced the way the demo broker sees them.
-          </p>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {top.data.map((l) => (
-              <button
-                type="button"
-                key={l.solicitation_number}
-                disabled={busy}
-                onClick={() => exploreDemo(`/rfq/${l.solicitation_number}`)}
-                className="group rounded-lg border bg-card p-4 text-left transition-colors hover:border-primary/60 hover:bg-accent/30 disabled:opacity-60"
-                data-testid="live-card"
-              >
-                <div className="font-mono text-xs text-muted-foreground">{formatSolicitation(l.solicitation_number)}</div>
-                <div className="mt-1 truncate text-sm font-semibold" title={l.nomenclature ?? ""}>
-                  {l.nomenclature}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {num(l.quantity)} {l.unit_of_issue} · due {formatDate(l.return_by_date)}
-                  {l.n_prior_awards ? ` · ${plural(l.n_prior_awards, "past award")}` : ""}
-                </div>
-                <div className="mt-3 text-xs text-muted-foreground">Winning price likely</div>
-                <div className="num text-lg font-semibold">{money(l.predicted_median)}</div>
-                {l.range_low != null && l.range_high != null && (
-                  <div className="text-xs text-muted-foreground">
-                    80% range {money(l.range_low)}–{money(l.range_high)}
-                  </div>
-                )}
-                <div className="mt-3 rounded-md bg-muted/60 px-2 py-1.5 text-xs">
-                  Recommended bid <b className="num">{money(l.recommended_bid)}</b> · {pct(l.p_win)} to win
-                </div>
-                <div className="mt-2 text-xs font-medium text-primary group-hover:underline">See the full analysis →</div>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-xl font-semibold">How it works</h2>
-        <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      {/* How it works */}
+      <section className="mx-auto max-w-6xl px-4 py-24">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">From posting to price in three steps</h2>
+          <p className="mt-4 text-muted-foreground">The research a broker does by hand, done for every line, every day.</p>
+        </div>
+        <ol className="mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map(({ icon: Icon, title, body }, i) => (
-            <li key={title} className="rounded-lg border bg-card p-5">
-              <div className="mb-3 flex items-center gap-2 text-primary">
+            <li key={title} className="relative rounded-2xl border bg-card p-7 shadow-sm">
+              <span className="absolute right-6 top-6 text-5xl font-semibold text-muted-foreground/15">{i + 1}</span>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Icon className="h-5 w-5" />
-                <span className="text-xs font-semibold">Step {i + 1}</span>
               </div>
-              <h3 className="text-sm font-semibold">{title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+              <h3 className="mt-5 text-lg font-semibold">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
             </li>
           ))}
         </ol>
       </section>
 
+      {/* Features */}
       <section className="border-y bg-muted/30">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:grid-cols-2">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="flex gap-4">
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-              <div>
-                <h3 className="text-sm font-semibold">{title}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{body}</p>
+        <div className="mx-auto max-w-6xl px-4 py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Everything between the RFQ and the bid</h2>
+          </div>
+          <div className="mt-14 grid gap-x-12 gap-y-10 sm:grid-cols-2">
+            {FEATURES.map(({ icon: Icon, title, body }) => (
+              <div key={title} className="flex gap-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-card text-primary">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-16 text-center">
-        <h2 className="text-xl font-semibold">Start with the RFQs posted today</h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground">
-          Create an account, pick your FSCs and margin floor, and today&apos;s open solicitations are priced within minutes.
-        </p>
-        <div className="mt-6 flex justify-center gap-3">
-          {AUTH_PAGES && (
-            <Button asChild>
-              <Link href="/signup">Create your account</Link>
+      {/* Closing CTA */}
+      <section className="mx-auto max-w-6xl px-4 py-24">
+        <div
+          className="rounded-3xl px-6 py-16 text-center text-white sm:px-16"
+          style={{ background: "linear-gradient(135deg, hsl(var(--brand-ink-2)), hsl(var(--brand-ink)))" }}
+        >
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Stop guessing. Start winning the right lines.</h2>
+          <p className="mx-auto mt-4 max-w-xl text-white/70">
+            {demo ? "See today's solicitations priced in the demo, no sign-up needed." : "Today's solicitations, priced before your coffee cools."}
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {demo && (
+              <Button size="lg" onClick={exploreDemo} disabled={busy} className="gap-2 bg-white text-slate-900 hover:bg-white/90">
+                Try the live demo <ArrowRight className="h-4 w-4" />
+              </Button>
+            )}
+            <Button size="lg" variant="outline" asChild className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+              <Link href={ACCOUNT.href}>{ACCOUNT.label}</Link>
             </Button>
-          )}
-          {options.data?.public_demo && (
-            <Button variant="outline" onClick={() => exploreDemo()} disabled={busy}>
-              Explore the demo first
-            </Button>
-          )}
+          </div>
         </div>
       </section>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+/** A stylised picture of one recommendation: illustrative, not live data. */
+function ProductPreview() {
+  const curve = "M0,8 C60,10 110,18 150,40 S230,96 300,104";
   return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+    <div className="relative mx-auto w-full max-w-md" aria-hidden>
+      <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-primary/20 via-transparent to-[hsl(var(--brand-gold)/0.25)] blur-2xl" />
+      <div className="rounded-2xl border bg-card p-6 shadow-xl">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-xs text-muted-foreground">Track shoe assembly · Qty 40</div>
+            <div className="mt-0.5 text-sm font-semibold">Recommendation</div>
+          </div>
+          <span className="rounded-full bg-success/15 px-2.5 py-1 text-xs font-semibold text-success">BID</span>
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          <PreviewStat label="Bid" value="$412.50" strong />
+          <PreviewStat label="Chance to win" value="64%" />
+          <PreviewStat label="Expected profit" value="$2,180" />
+        </div>
+        <div className="mt-6 text-xs text-muted-foreground">Chance to win at each price</div>
+        <svg viewBox="0 0 300 112" preserveAspectRatio="none" className="mt-2 h-28 w-full">
+          <defs>
+            <linearGradient id="lp-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="hsl(var(--primary))" stopOpacity="0.25" />
+              <stop offset="1" stopColor="hsl(var(--primary))" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={`${curve} L300,112 L0,112 Z`} fill="url(#lp-fill)" />
+          <path d={curve} fill="none" stroke="hsl(var(--primary))" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+          <line x1="138" x2="138" y1="0" y2="112" stroke="hsl(var(--brand-gold))" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          
+        </svg>
+        <div className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+          Last two awards held at $415. Bidding just under keeps a strong chance at a healthy margin.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewStat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="rounded-lg border p-2.5">
+      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div className={strong ? "mt-0.5 text-lg font-semibold text-primary" : "mt-0.5 text-lg font-semibold"}>{value}</div>
     </div>
   );
 }

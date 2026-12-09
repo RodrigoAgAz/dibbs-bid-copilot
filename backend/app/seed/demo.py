@@ -44,7 +44,7 @@ from dibbs_ml.synthetic import SYNTHETIC_PREFIX, generate
 log = logging.getLogger(__name__)
 
 DEMO_ORGS = [
-    {"name": "Atlas Federal Supply (demo)", "cage": "9ZDM1", "email": "owner@atlas-demo.example.com",
+    {"name": "Demo workspace", "cage": "9ZDM1", "email": "owner@atlas-demo.example.com",
      "password": "AtlasDemo!2026", "full_name": "Avery Atlas"},
     {"name": "Bluewater Parts Co. (demo)", "cage": "9ZDM2", "email": "owner@bluewater-demo.example.com",
      "password": "BluewaterDemo!2026", "full_name": "Blair Bluewater"},

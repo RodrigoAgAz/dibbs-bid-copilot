@@ -93,6 +93,11 @@ def upsert_from_index(
         raw["bq"] = {"type_indicator": any_bq.type_indicator, "aidc_terms": any_bq.aidc_terms,
                      "higher_level_quality": any_bq.higher_level_quality,
                      "item_description_indicator": any_bq.item_description_indicator}
+    if bq_rows:
+        # DIBBS's own pre-filled batch quote row per purchase request: the base of the batch quote export.
+        rows = dict(raw.get("bq_rows") or {})
+        rows.update({r.purchase_request: r.raw for r in bq_rows if r.raw})
+        raw["bq_rows"] = rows
     sol.raw_json = raw
     db.flush()
 

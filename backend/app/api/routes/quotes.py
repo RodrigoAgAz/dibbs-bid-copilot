@@ -135,8 +135,8 @@ def send(qr_id: int, ctx: TenantContext = Depends(get_tenant)) -> QuoteRequestOu
 
 @router.post("/quote-requests/{qr_id}/simulate-reply", response_model=QuoteRequestOut)
 def simulate_reply(qr_id: int, body: SimulatedReplyIn, ctx: TenantContext = Depends(get_tenant)) -> QuoteRequestOut:
-    """Demo mode only: feed a supplier reply through the same inbound pipeline as the webhook."""
-    if not get_settings().demo_mode:
+    """Offline (fixture) demo mode only: feed a supplier reply through the same inbound pipeline as the webhook."""
+    if not get_settings().simulated_replies:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Not available")
     qr = ctx.get(QuoteRequest, qr_id)
     result = process_inbound_email(

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.config import DEFAULT_FSC_WATCHLIST
 from app.models.base import Base, TenantOwned
-from app.models.types import StringList, UTCDateTime, utcnow
+from app.models.types import JSONType, StringList, UTCDateTime, utcnow
 
 
 class UserRole(str, enum.Enum):
@@ -95,6 +95,9 @@ class OrgSettings(Base, TenantOwned):
     voice_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     email_sender_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     email_signature: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    # The broker's company-level answers for DIBBS batch quote files (services/dibbs_export.py): CAGE, size and the
+    # representations DIBBS asks on every quote. None until the broker fills it in; the export refuses until then.
+    dibbs_profile: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
 
     organization: Mapped[Organization] = relationship(back_populates="settings")
 

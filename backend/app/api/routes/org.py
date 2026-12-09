@@ -129,6 +129,7 @@ class SettingsOut(BaseModel):
     voice_enabled: bool
     email_sender_name: str | None
     email_signature: str | None
+    dibbs_profile: dict | None = None
     # FSCs no organization watched before this save: their last 10 days of RFQs are being loaded now.
     loading_fscs: list[str] = []
     # Open lines whose recommendations are still being recomputed in the background after this save.
@@ -163,6 +164,8 @@ class SettingsIn(BaseModel):
     voice_enabled: bool | None = None
     email_sender_name: str | None = Field(default=None, max_length=200)
     email_signature: str | None = Field(default=None, max_length=2000)
+    # The DIBBS quoting profile (services/dibbs_export.PROFILE_FIELDS): replaced as a whole.
+    dibbs_profile: dict | None = None
 
 
 def _get_settings_row(ctx: TenantContext) -> OrgSettings:
@@ -195,6 +198,13 @@ def update_org_settings(body: SettingsIn, ctx: TenantContext = Depends(get_tenan
         if bad:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Invalid FSC codes: {', '.join(bad)}")
         data["fsc_watchlist"] = fscs
+    if data.get("dibbs_profile") is not None:
+        from app.services.dibbs_export import ExportError, clean_profile
+
+        try:
+            data["dibbs_profile"] = clean_profile(data["dibbs_profile"])
+        except ExportError as e:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(e)) from e
     if data.get("voice_enabled") and not get_settings().voice_enabled:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Voice calling is not enabled on this server")
     for k, v in data.items():

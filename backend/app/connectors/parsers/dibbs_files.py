@@ -9,7 +9,7 @@ import csv
 import io
 import re
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 
 INDEX_RECORD_LEN = 140
@@ -143,6 +143,7 @@ class BqRow:
     item_description_indicator: str
     higher_level_quality: str
     hubzone_preference: bool
+    raw: list[str] = field(default_factory=list)  # all 121 columns, for the batch quote export
 
 
 @dataclass
@@ -197,6 +198,7 @@ def parse_bq_text(text: str) -> list[BqRow]:
                 item_description_indicator=_col(row, 105),
                 higher_level_quality=_col(row, 117),
                 hubzone_preference=_col(row, 57) == "Y",
+                raw=list(row),
             )
         )
     return rows

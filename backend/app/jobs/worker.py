@@ -48,22 +48,20 @@ STARTUP_JOBS_DELAY = 60  # seconds: let the previous deployment's worker shut do
 
 
 def _queue_startup_jobs() -> None:
-    """Jobs that must run on the newest code: a pending recommendation-engine refresh and the demo top-up.
+    """Jobs that must run on the newest code: a pending recommendation-engine refresh and the catalog loads.
 
     Queued after a delay because during a deploy the outgoing worker is still listening for a while and would
     pick them up with its older code (the engine refresh also refuses to run on older code).
     """
     time.sleep(STARTUP_JOBS_DELAY)
     try:
-        from app.jobs.queue import enqueue_unique
-        from app.jobs.tasks import demo_refresh_job, queue_engine_refresh_if_needed
+        from app.jobs.tasks import queue_engine_refresh_if_needed
 
         queue_engine_refresh_if_needed()
-        enqueue_unique(demo_refresh_job)
         from app.jobs.tasks import queue_research_if_requested, queue_retrain_if_model_code_changed
 
         queue_retrain_if_model_code_changed()
-        queue_research_if_requested()  # cheap when the demo is already topped up
+        queue_research_if_requested()
         from app.jobs.tasks import queue_new_fsc_loads_if_needed
 
         queue_new_fsc_loads_if_needed()  # e.g. the demo orgs' switch to the weapon-system catalog at boot

@@ -6,6 +6,7 @@ import { Suspense, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Download, RefreshCw, Search } from "lucide-react";
 import { Empty, ErrorState, FlagBadges, Loading, PageHeader } from "@/components/common";
+import { DibbsExportButton } from "@/components/dibbs-export";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge, Tip } from "@/components/ui/misc";
@@ -288,7 +289,8 @@ function LinesPage() {
           )
         }
         actions={
-          <div className="flex gap-2">
+          <div className="flex items-start gap-2">
+            <DibbsExportButton label="DIBBS file of my bids" />
             <Button
               variant="outline"
               size="sm"
@@ -387,7 +389,7 @@ function LinesPage() {
         <ErrorState error={q.error} />
       ) : !allLines.length ? (
         <Empty title="No open RFQ lines match your watchlist">
-          Lines appear after the daily ingest (06:00 ET). Check your FSC watchlist in Settings, or run <code>make seed</code> for demo data.
+          Lines appear after the daily ingest (06:00 ET). If nothing shows up, check the FSC watchlist in Settings.
         </Empty>
       ) : (
         <>

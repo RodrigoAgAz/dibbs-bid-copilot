@@ -121,7 +121,7 @@ def test_scheduler_registers_every_job():
 
     ids = {j.id for j in build_scheduler().get_jobs()}
     assert ids == {"daily_ingest", "nightly_backfill", "award_labeling", "followups", "ops_check", "retrain",
-                   "daily_digest", "demo_refresh"}
+                   "daily_digest"}
 
 
 # ----------------------------------------------------------------------------- data health

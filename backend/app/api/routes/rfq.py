@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -18,6 +19,7 @@ from app.models import (
     Company,
     EmailMessage,
     Organization,
+    OrgSettings,
     QuoteRequest,
     Recommendation,
     RecommendationSnapshot,
@@ -249,6 +251,45 @@ def _line_detail(ctx: TenantContext, line: SolicitationLine, org: Organization) 
         candidates=candidates,
         outcome=outcome,
     )
+
+
+class DibbsBatchIn(BaseModel):
+    # None: every open line where the broker has recorded a bid.
+    line_ids: list[int] | None = Field(default=None, max_length=500)
+
+
+class DibbsBatchOut(BaseModel):
+    filename: str
+    content: str
+    lines: int
+    warnings: list[str]
+
+
+@router.post("/dibbs-batch", response_model=DibbsBatchOut)
+def dibbs_batch_file(body: DibbsBatchIn, ctx: TenantContext = Depends(get_tenant)) -> DibbsBatchOut:
+    """The broker's bids as a DIBBS batch quote file, to upload on DIBBS themselves. Submits nothing."""
+    from app.services.dibbs_export import ExportError, build_batch_file
+
+    settings = ctx.db.execute(select(OrgSettings)).scalar_one_or_none()
+    ids = body.line_ids
+    if ids is None:
+        ids = [
+            lid
+            for lid, rbd in ctx.db.execute(
+                select(Recommendation.solicitation_line_id, Solicitation.return_by_date)
+                .join(SolicitationLine, SolicitationLine.id == Recommendation.solicitation_line_id)
+                .join(Solicitation, Solicitation.id == SolicitationLine.solicitation_id)
+                .where(Recommendation.actual_bid.is_not(None))
+            ).all()
+            if rbd is None or rbd >= today_et()
+        ]
+    if not ids:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "No open lines with a recorded bid to export")
+    try:
+        exp = build_batch_file(ctx.db, ctx.org_id, settings.dibbs_profile if settings else None, ids)
+    except ExportError as e:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(e)) from e
+    return DibbsBatchOut(filename=exp.filename, content=exp.content, lines=exp.lines, warnings=exp.warnings)
 
 
 @router.get("/{solicitation_number}", response_model=SolicitationDetail)

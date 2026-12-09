@@ -85,7 +85,9 @@ After changing API schemas: `python dev.py api-types` (or `make api-types`) to r
 
 ## Frontend notes
 
-- Pages: `src/app/(public)/{page,terms,privacy}` (landing at `/` for signed-out visitors), `src/app/(auth)/{login,signup,forgot-password,reset-password}`, `src/app/(app)/{dashboard,rfq/[solicitationNumber],history,suppliers,settings,admin}`.
+- Pages: `src/app/(public)/{page,terms,privacy}` (landing at `/` for signed-out visitors), `src/app/(auth)/{login,signup,forgot-password,reset-password}`, `src/app/(app)/{dashboard,rfq/[solicitationNumber],history,suppliers,settings,admin,how-it-works}`.
+- `/how-it-works` plays `public/how-it-works.mp4` (90 s walkthrough: a plain-English opener on DLA and DIBBS, then the live demo, captions in `public/how-it-works.vtt`).
+  It shows real numbers from Dec 9, 2026: re-record it if the UI changes a lot.
 - All data access goes through `api` (openapi-fetch + generated `schema.d.ts`) and TanStack Query; invalidate
   `["rfq", sn]` / `["dashboard"]` after mutations. Pure logic lives in `src/lib/{format,charts,dashboard}.ts`
   with Vitest tests.

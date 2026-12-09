@@ -80,8 +80,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="hidden items-center gap-1.5 text-xs text-muted-foreground xl:flex" data-testid="org-name">
                 <Building2 className="h-3.5 w-3.5" />
                 <span className="max-w-[200px] truncate font-medium text-foreground">{me.organization.name}</span>
-                <span>·</span>
-                <span className="max-w-[180px] truncate">{me.user.email}</span>
+                {/* The email only fits beside six nav items on wide screens. */}
+                <span className="hidden 2xl:inline">·</span>
+                <span className="hidden max-w-[180px] truncate 2xl:inline">{me.user.email}</span>
               </div>
             )}
             <Button variant="ghost" size="sm" onClick={logout} aria-label="Log out">

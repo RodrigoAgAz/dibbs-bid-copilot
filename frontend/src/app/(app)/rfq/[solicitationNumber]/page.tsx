@@ -522,7 +522,7 @@ function RecommendationCard({ line, sn }: { line: Line; sn: string }) {
             <div className="text-xs text-muted-foreground">per {line.unit_of_issue}</div>
           </div>
           <div>
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{maths ? "P(win)" : "Chance to win"}</div>
+            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{maths ? "P(win) at this bid" : "Chance to win at this bid"}</div>
             <div className="num text-xl font-semibold">{pct(r.p_win_at_recommended)}</div>
           </div>
           <div>

@@ -11,7 +11,6 @@ import { api } from "@/lib/api/client";
 import { formatDate, timeAgo } from "@/lib/format";
 import { useDataHealth, useMe, useShowMaths } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
-import { AUTH_PAGES } from "@/lib/flags";
 
 const NAV = [
   { href: "/dashboard", label: "Today", icon: CalendarClock },
@@ -90,8 +89,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
-      {me?.user.role === "viewer" && (
-        <ReadOnlyBanner demo={me.organization.plan === "demo"} org={me.organization.name} onSignup={() => endSession("/signup")} />
+      {me?.user.role === "viewer" && me.organization.plan !== "demo" && (
+        <ReadOnlyBanner org={me.organization.name} />
       )}
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4">{children}</main>
     </div>
@@ -151,26 +150,14 @@ function DataFreshness() {
   );
 }
 
-function ReadOnlyBanner({ demo, org, onSignup }: { demo: boolean; org: string; onSignup: () => Promise<void> }) {
+function ReadOnlyBanner({ org }: { org: string }) {
   return (
     <div className="border-b bg-primary/5" data-testid="read-only-banner">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-[13px]">
+      <div className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-2 text-[13px]">
         <Eye className="h-4 w-4 text-primary" />
-        {demo ? (
-          <span>
-            You&apos;re exploring a <strong>read-only demo</strong>: real DIBBS solicitations and award history, priced for a fictional
-            broker. Supplier contacts and quotes in this demo are simulated.
-          </span>
-        ) : (
-          <span>
-            You have read-only access to <strong>{org}</strong>. Ask an owner for member access to make changes.
-          </span>
-        )}
-        {demo && AUTH_PAGES && (
-          <Button size="xs" className="ml-auto" onClick={() => void onSignup()}>
-            Start your own account
-          </Button>
-        )}
+        <span>
+          You have read-only access to <strong>{org}</strong>. Ask an owner for member access to make changes.
+        </span>
       </div>
     </div>
   );

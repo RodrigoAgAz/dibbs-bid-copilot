@@ -20,8 +20,8 @@ export function middleware(req: NextRequest) {
   }
 
   if (pathname === "/") {
-    // Signed-in users go straight to today's RFQs; everyone else sees the landing page.
-    return hasSession ? NextResponse.redirect(new URL("/dashboard", req.url)) : NextResponse.next();
+    // Everyone sees the landing page; signed-in users get an "Open the app" button there.
+    return NextResponse.next();
   }
   if (!isPublic && !hasSession) {
     const url = new URL("/login", req.url);

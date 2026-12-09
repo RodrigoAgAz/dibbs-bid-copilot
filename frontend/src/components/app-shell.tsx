@@ -6,10 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Building2, CalendarClock, CirclePlay, Eye, History, ListChecks, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
 import { Brand, HandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
-import { Badge, Switch, Tip } from "@/components/ui/misc";
+import { Badge, Tip } from "@/components/ui/misc";
 import { api } from "@/lib/api/client";
 import { formatDate, timeAgo } from "@/lib/format";
-import { useDataHealth, useMe, useShowMaths } from "@/lib/hooks";
+import { useDataHealth, useMe } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -42,7 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:gap-4 sm:px-4">
-          <Link href="/dashboard" className="mr-1 flex items-center" aria-label="The Invisible Hand: today">
+          <Link href="/" className="mr-1 flex items-center" aria-label="The Invisible Hand: home">
             <HandMark className="h-7 w-7 sm:hidden" />
             <Brand size="sm" className="hidden sm:inline-flex" />
           </Link>
@@ -68,7 +68,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <MathsSwitch />
             <DataFreshness />
             {me?.organization.plan === "demo" && (
               <Badge variant="warning" className="hidden lg:inline-flex">
@@ -94,24 +93,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-4">{children}</main>
     </div>
-  );
-}
-
-/** The simple view by default; the switch reveals the model's working on every page. */
-function MathsSwitch() {
-  const [on, set] = useShowMaths();
-  return (
-    <label
-      className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground"
-      title="Show the maths: the model's working behind every number"
-      data-testid="maths-switch"
-    >
-      <Switch checked={on} onCheckedChange={set} aria-label="Show the maths" />
-      <span className="hidden xl:inline">Show the maths</span>
-      <span className="hidden lg:inline xl:hidden" aria-hidden>
-        Maths
-      </span>
-    </label>
   );
 }
 

@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BadgeDollarSign, Check, Lock, MailCheck, Radar, ShieldCheck, Sparkles, Target } from "lucide-react";
 import { CATEGORY_ICON } from "@/components/categories";
 import { Button } from "@/components/ui/button";
-import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
+import { api, errorMessage, readCookie, unwrap, type Schemas } from "@/lib/api/client";
 import { CATEGORIES, formatDate, formatSolicitation, money, num, pct, plural } from "@/lib/format";
 import { AUTH_PAGES } from "@/lib/flags";
 import { useAuthOptions } from "@/lib/hooks";
@@ -62,6 +62,9 @@ export default function LandingPage() {
   const demo = !!options.data?.public_demo;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Signed in already (the CSRF cookie is the session hint): offer the app, not the demo or the login.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => setSignedIn(Boolean(readCookie("csrf_token"))), []);
   const top = useQuery({
     queryKey: ["public-top-lines"],
     queryFn: async () => unwrap(await api.GET("/api/public/top-lines")),
@@ -81,7 +84,15 @@ export default function LandingPage() {
     router.refresh();
   }
 
-  const ctas = (
+  const ctas = signedIn ? (
+    <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+      <Button size="lg" asChild className="gap-2" data-testid="landing-open-app">
+        <Link href="/dashboard">
+          Open the app <ArrowRight className="h-4 w-4" />
+        </Link>
+      </Button>
+    </div>
+  ) : (
     <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
       {demo && (
         <Button size="lg" onClick={exploreDemo} disabled={busy} data-testid="landing-demo" className="gap-2">
@@ -209,14 +220,24 @@ export default function LandingPage() {
             {demo ? "See today's solicitations priced in the demo, no sign-up needed." : "Today's solicitations, priced before your coffee cools."}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {demo && (
-              <Button size="lg" onClick={exploreDemo} disabled={busy} className="gap-2 bg-white text-slate-900 hover:bg-white/90">
-                Try the live demo <ArrowRight className="h-4 w-4" />
+            {signedIn ? (
+              <Button size="lg" asChild className="gap-2 bg-white text-slate-900 hover:bg-white/90">
+                <Link href="/dashboard">
+                  Open the app <ArrowRight className="h-4 w-4" />
+                </Link>
               </Button>
+            ) : (
+              <>
+                {demo && (
+                  <Button size="lg" onClick={exploreDemo} disabled={busy} className="gap-2 bg-white text-slate-900 hover:bg-white/90">
+                    Try the live demo <ArrowRight className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button size="lg" variant="outline" asChild className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                  <Link href={ACCOUNT.href}>{ACCOUNT.label}</Link>
+                </Button>
+              </>
             )}
-            <Button size="lg" variant="outline" asChild className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
-              <Link href={ACCOUNT.href}>{ACCOUNT.label}</Link>
-            </Button>
           </div>
         </div>
       </section>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "@/components/brand";
+import { PublicHeaderAction } from "@/components/public-header-action";
 import { AUTH_PAGES } from "@/lib/flags";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -11,20 +12,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <Brand size="md" />
           </Link>
           <nav className="ml-auto flex items-center gap-1 text-sm">
-            {AUTH_PAGES ? (
-              <>
-                <Link href="/login" className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
-                  Log in
-                </Link>
-                <Link href="/signup" className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90">
-                  Create account
-                </Link>
-              </>
-            ) : (
-              <Link href="/login" className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90">
-                Log in
-              </Link>
-            )}
+            <PublicHeaderAction />
           </nav>
         </div>
       </header>

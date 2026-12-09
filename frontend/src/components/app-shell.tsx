@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarClock, Eye, History, ListChecks, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
+import { Building2, CalendarClock, CirclePlay, Eye, History, ListChecks, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
 import { Brand, HandMark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Badge, Switch, Tip } from "@/components/ui/misc";
@@ -19,6 +19,8 @@ const NAV = [
   { href: "/history", label: "History", icon: History },
   { href: "/suppliers", label: "Suppliers", icon: Users },
   { href: "/settings", label: "Settings", icon: Settings },
+  // Icon only below 2xl: the header has no room for a sixth label on laptop screens (the title attribute names it).
+  { href: "/how-it-works", label: "How it works", icon: CirclePlay, wide: true },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -46,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Brand size="sm" className="hidden sm:inline-flex" />
           </Link>
           <nav className="flex min-w-0 items-center gap-0.5" aria-label="Main">
-            {nav.map(({ href, label, icon: Icon }) => {
+            {nav.map(({ href, label, icon: Icon, ...item }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`) || (href === "/dashboard" && pathname.startsWith("/rfq"));
               return (
                 <Link
@@ -61,7 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 >
                   <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                  <span className="hidden sm:inline">{label}</span>
+                  <span className={"wide" in item && item.wide ? "hidden 2xl:inline" : "hidden sm:inline"}>{label}</span>
                 </Link>
               );
             })}

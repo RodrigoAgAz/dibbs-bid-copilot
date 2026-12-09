@@ -513,3 +513,14 @@ systems, and the screens lead with the answer while the maths stays one switch a
   Promotion still uses the whole window. The health check's top-level `pinball_mean` now comes from the same test window
   as its other numbers (it used to be the active run's original score), next to `baseline_pinball_mean`.
   `MODEL_CODE_VERSION` went to v2.3 so the next deploy retrains once and re-scores the live model this way.
+
+## "How it works" video tab (2026-12-09)
+
+- **A recorded walkthrough, not a live tour.** `/how-it-works` (nav: "How it works") plays a 75 s narrated video of
+  one real line on the live demo (SPE7L1-27-Q-0278): today's lanes, the price story, the winning-price range, supplier
+  quotes, landed cost, the recommended bid, "never submits", and "Show the maths". The footage is real full-page
+  captures of the deployed demo with collage annotations on top; no screen is redrawn or mocked, so every number on
+  screen is what the demo showed on Dec 9, 2026.
+- **Static files, served by Next.** `public/how-it-works.mp4` (H.264/AAC, 1080p, ~13 MB, `+faststart`), a poster JPG
+  and WebVTT captions. The middleware matcher skips `.mp4`, `.vtt` and `.jpg` so they load without a session (the
+  landing page can link to them later). Re-record when the RFQ page changes enough that the video no longer matches.

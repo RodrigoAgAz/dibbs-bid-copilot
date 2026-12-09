@@ -5,16 +5,17 @@ import { PageHeader } from "@/components/common";
 
 // Seconds into /how-it-works.mp4 where each part of the walkthrough starts.
 const CHAPTERS = [
-  { at: 0, label: "Where the solicitations come from" },
-  { at: 6, label: "Today's lanes: closing soon, ready to bid, worth quoting" },
-  { at: 15, label: "Open a line" },
-  { at: 19, label: "The price story" },
-  { at: 26, label: "The winning-price model and its range" },
-  { at: 32, label: "Supplier quotes, emailed and read for you" },
-  { at: 39, label: "Landed cost" },
-  { at: 48, label: "The bid that pays best" },
-  { at: 61, label: "You stay in control" },
-  { at: 66, label: "Show the maths" },
+  { at: 0, label: "What DLA and DIBBS are" },
+  { at: 16, label: "Where the solicitations come from" },
+  { at: 22, label: "Today's lanes: closing soon, ready to bid, worth quoting" },
+  { at: 31, label: "Open a line" },
+  { at: 35, label: "The price story" },
+  { at: 42, label: "The winning-price model and its range" },
+  { at: 48, label: "Supplier quotes, emailed and read for you" },
+  { at: 55, label: "Landed cost" },
+  { at: 64, label: "The bid that pays best" },
+  { at: 77, label: "You stay in control" },
+  { at: 82, label: "Show the maths" },
 ];
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -33,7 +34,7 @@ export default function HowItWorksPage() {
     <div className="mx-auto max-w-5xl">
       <PageHeader
         title="How it works"
-        description="A 75-second walkthrough of one real DIBBS line, from today's list to a recommended bid. Recorded on the live demo."
+        description="A 90-second walkthrough: what DLA and DIBBS are, then one real DIBBS line from today's list to a recommended bid. Recorded on the live demo."
       />
       <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
         <video

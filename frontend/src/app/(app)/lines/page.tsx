@@ -138,7 +138,7 @@ function LineCards({ lines, noBid }: { lines: DashboardLine[]; noBid?: boolean }
                     Bid <b className="num">{money(l.recommended_bid)}</b>
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    {pct(l.p_win)} <ConfidenceDot level={l.flags.confidence} />
+                    {pct(l.p_win)} to win at this bid <ConfidenceDot level={l.flags.confidence} />
                   </span>
                   <span className={cn("num", (l.expected_profit ?? 0) > 0 && (l.flags.provisional ? "text-muted-foreground" : "text-success"))}>
                     {l.flags.provisional ? "~" : ""}
@@ -171,7 +171,7 @@ function LinesTable({ lines, noBid }: { lines: DashboardLine[]; noBid?: boolean 
           {maths && <TH className="text-right">Pred. median</TH>}
           {maths && <TH className="text-right">Landed</TH>}
           <TH className="text-right">{maths ? "Rec. bid" : "Bid"}</TH>
-          <TH className="text-right">{maths ? "P(win)" : "Chance to win"}</TH>
+          <TH className="text-right">{maths ? "P(win) at bid" : "Chance to win at this bid"}</TH>
           <TH className="text-right">{maths ? "Exp. profit" : "Expected profit"}</TH>
           <TH>Quotes</TH>
           {noBid ? <TH>No-bid reason</TH> : maths && <TH>Flags</TH>}
@@ -353,7 +353,7 @@ function LinesPage() {
           <option value="expected_profit">Sort: expected profit</option>
           <option value="due">Sort: due soonest</option>
           <option value="line_value">Sort: line value</option>
-          <option value="p_win">Sort: P(win)</option>
+          <option value="p_win">Sort: chance to win</option>
         </NativeSelect>
         <div className="flex flex-wrap items-center gap-1.5">
           {FLAG_OPTIONS.map((f) => {

@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { ErrorState, Loading } from "@/components/common";
 import { CATEGORY_ICON } from "@/components/categories";
-import { DemoGuide } from "@/components/demo-guide";
 import { OnboardingChecklist } from "@/components/onboarding";
 import { api, unwrap } from "@/lib/api/client";
 import { type DashboardLine } from "@/lib/dashboard";
@@ -380,7 +379,6 @@ function Home() {
         </p>
       </header>
       <OnboardingChecklist />
-      <DemoGuide lines={lines} />
       {!q.isLoading && !q.error && <Categories lines={lines} />}
 
       <section aria-labelledby="nav-heading" className="mb-8 space-y-4">

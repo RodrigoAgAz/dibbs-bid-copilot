@@ -15,6 +15,7 @@ import { Badge, Label, Tip } from "@/components/ui/misc";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { DibbsExportButton } from "@/components/dibbs-export";
+import { MathsSwitch } from "@/components/maths-switch";
 import { useMe, useShowMaths } from "@/lib/hooks";
 import { competitors, priceStory, type Award } from "@/lib/insights";
 import { REFERENCE_LABELS, countdown, formatDate, formatDateTime, formatNsn, formatSolicitation, isDemoSolicitation, modelLabel, money, num, pct, plural } from "@/lib/format";
@@ -50,7 +51,8 @@ function Header({ sol }: { sol: Sol }) {
               Return by <span className={cn("font-medium", c.tone === "danger" && "text-destructive", c.tone === "warn" && "text-warning")}>{formatDate(sol.return_by_date)} ({c.label})</span> · issued {formatDate(sol.issue_date)}
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <MathsSwitch />
             {demo ? (
               <Tip content="Synthetic demo solicitation: it doesn't exist on DIBBS.">
                 <span>

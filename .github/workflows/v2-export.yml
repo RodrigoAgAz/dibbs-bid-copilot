@@ -1,0 +1,32 @@
+# TEMPORARY: read-only export of real DIBBS awards for the class project's v2 model. Delete after use.
+name: v2-export
+
+on:
+  push:
+    branches: [claude/serene-carson-z4ywat]
+    paths: [".github/workflows/v2-export.yml", ".github/v2_export/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pandas>=2.2" "psycopg[binary]>=3.2,<4"
+      - name: Export awards (SELECT only, read-only session)
+        env:
+          DATABASE_PUBLIC_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
+        run: |
+          python .github/v2_export/export_awards.py
+          python .github/v2_export/dump_models.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v2_export
+          path: .github/v2_export/data/
+          retention-days: 1

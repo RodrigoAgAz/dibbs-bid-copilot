@@ -516,11 +516,11 @@ systems, and the screens lead with the answer while the maths stays one switch a
 
 ## "How it works" video tab (2026-12-09)
 
-- **A recorded walkthrough, not a live tour.** `/how-it-works` (nav: "How it works") plays a 90 s narrated video: a
-  plain-English opener on DLA and DIBBS (for viewers new to the sector), then one real line on the live demo (SPE7L1-27-Q-0278): today's lanes, the price story, the winning-price range, supplier
-  quotes, landed cost, the recommended bid, "never submits", and "Show the maths". The footage is real full-page
+- **A recorded walkthrough, not a live tour.** `/how-it-works` (nav: "How it works") plays a 95 s narrated video: a
+  plain-English opener on DLA and DIBBS (for viewers new to the sector), then one real line on the live demo (SPE7L3-27-T-3572, re-recorded Dec 10 for the real-data demo): today's lanes,
+  the RFQ PDF (pages 1 and 7 of the real DIBBS file), the price story, the winning-price range, the recommended bid, the cost to beat, who to ask for a quote, "never submits", and "Show the maths". The footage is real full-page
   captures of the deployed demo with collage annotations on top; no screen is redrawn or mocked, so every number on
-  screen is what the demo showed on Dec 9, 2026.
+  screen is what the demo showed on Dec 10, 2026.
 - **Static files, served by Next.** `public/how-it-works.mp4` (H.264/AAC, 1080p, ~15 MB, `+faststart`), a poster JPG
   and WebVTT captions. The middleware matcher skips `.mp4`, `.vtt` and `.jpg` so they load without a session (the
   landing page can link to them later). Re-record when the RFQ page changes enough that the video no longer matches.

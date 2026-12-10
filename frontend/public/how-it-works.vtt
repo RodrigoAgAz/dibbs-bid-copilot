@@ -25,97 +25,109 @@ many through a website called DIBBS,
 where suppliers compete on price.
 
 7
-00:00:16.283 --> 00:00:22.333
-DLA posts thousands of solicitations a week for parts of tanks, rifles and night-vision gear.
+00:00:16.283 --> 00:00:20.433
+The Invisible Hand reads every DIBBS solicitation in your categories,
 
 8
-00:00:22.643 --> 00:00:27.323
-The Invisible Hand reads every one in your categories, and sorts them into lanes:
+00:00:20.613 --> 00:00:22.603
+predicts what DLA will pay,
 
 9
-00:00:27.543 --> 00:00:30.823
-closing soon, ready to bid, worth quoting.
+00:00:22.623 --> 00:00:24.813
+and tells you the bid that earns the most.
 
 10
-00:00:31.213 --> 00:00:32.213
-Open a line.
+00:00:25.153 --> 00:00:28.183
+Each day, the open lines are sorted into lanes:
 
 11
-00:00:32.403 --> 00:00:35.043
-This one wants 108 cover assemblies.
+00:00:28.363 --> 00:00:30.593
+closing soon, worth quoting,
 
 12
-00:00:35.493 --> 00:00:38.733
-The price story comes first: three past awards,
+00:00:30.733 --> 00:00:34.063
+and new parts with no price history. Open a line.
 
 13
-00:00:38.833 --> 00:00:41.683
-the last at $1,790 each.
+00:00:34.313 --> 00:00:37.873
+This one wants just over 23,000 sleeve bushings,
 
 14
-00:00:42.033 --> 00:00:46.453
-A model trained on past DIBBS awards predicts where the winning price will land,
+00:00:37.943 --> 00:00:39.683
+due back by December 14.
 
 15
-00:00:46.543 --> 00:00:48.213
-and how wide the range is.
+00:00:40.083 --> 00:00:44.423
+One click on RFQ PDF opens DLA's own request,
 
 16
-00:00:48.663 --> 00:00:50.133
-Then the supplier side.
+00:00:44.523 --> 00:00:46.753
+exactly as it was posted on DIBBS.
 
 17
-00:00:50.463 --> 00:00:53.193
-It emails approved sources and past winners,
+00:00:47.033 --> 00:00:50.393
+First, the price story: 20 past awards,
 
 18
-00:00:53.263 --> 00:00:54.913
-and reads their replies for you.
+00:00:50.413 --> 00:00:52.653
+and one company has won the last three,
 
 19
-00:00:55.293 --> 00:00:58.303
-The cheapest quote here is $1,040.
+00:00:52.813 --> 00:00:54.773
+at just under $7 each.
 
 20
-00:00:58.593 --> 00:01:01.253
-Packaging, inspection, financing and overhead
+00:00:55.083 --> 00:00:59.483
+A model trained on real DLA awards predicts where the winning price will land,
 
 21
-00:01:01.283 --> 00:01:04.413
-take the real cost to $1,101.
+00:00:59.503 --> 00:01:02.563
+and how wide the range is. Then it picks the bid:
 
 22
-00:01:04.843 --> 00:01:07.983
-Now the bid that pays best: chance to win,
+00:01:02.733 --> 00:01:05.213
+$6.68 a unit,
 
 23
-00:01:08.073 --> 00:01:10.233
-times margin, times quantity.
+00:01:05.403 --> 00:01:07.553
+which wins about eight times in ten.
 
 24
-00:01:10.593 --> 00:01:14.723
-Bid $1,751.63.
+00:01:07.863 --> 00:01:11.143
+No supplier quote yet? It tells you the cost to beat:
 
 25
-00:01:14.993 --> 00:01:17.163
-That wins about eight times in ten.
+00:01:11.453 --> 00:01:14.203
+land the part under $6.07,
 
 26
-00:01:17.523 --> 00:01:19.313
-It never submits anything.
+00:01:14.223 --> 00:01:15.523
+and you keep your margin.
 
 27
-00:01:19.723 --> 00:01:22.493
-You check the reasoning, and bid on DIBBS yourself.
+00:01:15.763 --> 00:01:19.123
+It also lines up every company that has won this part before,
 
 28
-00:01:22.783 --> 00:01:26.253
-Flip “Show the maths” to see every step of the working.
+00:01:19.173 --> 00:01:21.063
+so you know who to ask for a quote.
 
 29
-00:01:26.523 --> 00:01:29.263
-Every solicitation, priced in minutes,
+00:01:21.393 --> 00:01:24.743
+It never submits anything. You check the reasoning,
 
 30
-00:01:29.283 --> 00:01:30.243
+00:01:24.763 --> 00:01:26.343
+and bid on DIBBS yourself.
+
+31
+00:01:26.553 --> 00:01:29.943
+Flip “Show the maths” to see every step of the working.
+
+32
+00:01:30.273 --> 00:01:32.883
+Every solicitation, priced in minutes,
+
+33
+00:01:32.903 --> 00:01:33.903
 not hours.

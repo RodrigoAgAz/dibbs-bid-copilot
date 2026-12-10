@@ -101,3 +101,42 @@ export function niceTicks(lo: number, hi: number, count = 5): number[] {
   for (let v = start; v <= hi + step * (1 - 1e-9); v += step) out.push(Number(v.toPrecision(12)));
   return out;
 }
+
+/**
+ * A padded time axis with a handful of round ticks (year starts, or month starts for short spans), so points at the
+ * very first or last date aren't cut by the axis edge and tick labels never pile up on top of each other.
+ */
+export function timeAxis(xMin: number, xMax: number, maxTicks = 7): { domain: [number, number]; ticks: number[]; label: (t: number) => string } {
+  const DAY = 86_400_000;
+  const span = Math.max(xMax - xMin, DAY);
+  const pad = Math.max(span * 0.04, 30 * DAY);
+  const lo = xMin - pad;
+  const hi = xMax + pad * 0.25;
+  const loD = new Date(lo);
+  const hiD = new Date(hi);
+  const ticks: number[] = [];
+  if (span >= 2 * 365 * DAY) {
+    const years = hiD.getUTCFullYear() - loD.getUTCFullYear();
+    const step = [1, 2, 5, 10, 20].find((s) => years / s <= maxTicks - 1) ?? 25;
+    for (let y = Math.ceil(loD.getUTCFullYear() / step) * step; y <= hiD.getUTCFullYear(); y += step) {
+      const t = Date.UTC(y, 0, 1);
+      if (t >= lo && t <= hi) ticks.push(t);
+    }
+    return { domain: [lo, hi], ticks, label: (t) => String(new Date(t).getUTCFullYear()) };
+  }
+  const months = (hiD.getUTCFullYear() - loD.getUTCFullYear()) * 12 + hiD.getUTCMonth() - loD.getUTCMonth();
+  const step = [1, 2, 3, 6, 12].find((s) => months / s <= maxTicks - 1) ?? 12;
+  for (let m = Math.ceil((loD.getUTCFullYear() * 12 + loD.getUTCMonth()) / step) * step; ; m += step) {
+    const t = Date.UTC(Math.floor(m / 12), m % 12, 1);
+    if (t > hi) break;
+    if (t >= lo) ticks.push(t);
+  }
+  return {
+    domain: [lo, hi],
+    ticks,
+    label: (t) => {
+      const d = new Date(t);
+      return `${d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })} '${String(d.getUTCFullYear()).slice(2)}`;
+    },
+  };
+}

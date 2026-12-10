@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWaterfall, bestPoint, historyPoints, niceTicks, quantile } from "./charts";
+import { buildWaterfall, bestPoint, historyPoints, niceTicks, quantile, timeAxis } from "./charts";
 import { DEFAULT_FILTERS, filterLines, splitNoBid, statusOf, type DashboardLine } from "./dashboard";
 import { countdown, featureValue, formatNsn, formatPhone, formatSolicitation, isDemoSolicitation, modelLabel, money, pct, plural, timeAgo } from "./format";
 
@@ -39,6 +39,20 @@ describe("format", () => {
 });
 
 describe("charts", () => {
+  it("pads the time axis and spaces its ticks so labels don't collide", () => {
+    const first = Date.UTC(2005, 6, 1);
+    const last = Date.UTC(2026, 11, 10);
+    const a = timeAxis(first, last);
+    expect(a.domain[0]).toBeLessThan(first);
+    expect(a.domain[1]).toBeGreaterThanOrEqual(last);
+    expect(a.ticks.length).toBeGreaterThan(2);
+    expect(a.ticks.length).toBeLessThanOrEqual(7);
+    expect(a.ticks.map(a.label)).toEqual(["2005", "2010", "2015", "2020", "2025"]);
+    const short = timeAxis(Date.UTC(2026, 2, 15), Date.UTC(2026, 11, 10));
+    expect(short.ticks.length).toBeLessThanOrEqual(7);
+    expect(short.label(short.ticks[0])).toMatch(/^[A-Z][a-z]{2} '26$/);
+  });
+
   it("builds a landed-cost waterfall that sums to the total", () => {
     const steps = buildWaterfall({
       supplier_unit_price: 4,

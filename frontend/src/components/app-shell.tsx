@@ -42,10 +42,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:gap-4 sm:px-4">
-          <Link href="/" className="mr-1 flex items-center" aria-label="The Invisible Hand: home">
+          {/* A full page load, not client navigation: the client router may hold an old "/ -> /dashboard" redirect. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className="mr-1 flex items-center" aria-label="The Invisible Hand: home">
             <HandMark className="h-7 w-7 sm:hidden" />
             <Brand size="sm" className="hidden sm:inline-flex" />
-          </Link>
+          </a>
           <nav className="flex min-w-0 items-center gap-0.5" aria-label="Main">
             {nav.map(({ href, label, icon: Icon, ...item }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`) || (href === "/dashboard" && pathname.startsWith("/rfq"));

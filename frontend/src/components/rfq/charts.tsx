@@ -19,7 +19,7 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import { buildWaterfall, historyPoints, niceTicks, quantile, type Award, type CurvePoint, type LandedBreakdown } from "@/lib/charts";
+import { buildWaterfall, historyPoints, niceTicks, quantile, timeAxis, type Award, type CurvePoint, type LandedBreakdown } from "@/lib/charts";
 import { FEATURE_LABELS, featureValue, money, num, pct } from "@/lib/format";
 
 const C = {
@@ -66,6 +66,7 @@ export function HistoryChart({
   const yTicks = niceTicks(Math.max(0, lo - pad), hi + pad);
   // The band marks "now" (the prediction): the last 15% of the time axis, at least 45 days.
   const bandFrom = now - Math.max((now - xMin) * 0.15, 1000 * 86400 * 45);
+  const xAxis = timeAxis(xMin, now);
   return (
     <ResponsiveContainer width="100%" height={240}>
       <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
@@ -73,16 +74,16 @@ export function HistoryChart({
         <XAxis
           type="number"
           dataKey="x"
-          domain={[xMin, now]}
-          tickFormatter={(t) => {
-            const d = new Date(t);
-            return `${d.toLocaleDateString("en-US", { month: "short" })} '${String(d.getFullYear()).slice(2)}`;
-          }}
+          domain={xAxis.domain}
+          ticks={xAxis.ticks}
+          tickFormatter={xAxis.label}
+          interval={0}
+          allowDataOverflow
           tick={AXIS}
           scale="time"
         />
         <YAxis type="number" dataKey="y" domain={[yTicks[0], yTicks[yTicks.length - 1]]} ticks={yTicks} tickFormatter={axisMoney} tick={AXIS} width={64} />
-        <ZAxis type="number" dataKey="z" range={[25, 400]} name="Quantity" />
+        <ZAxis type="number" dataKey="z" range={[20, 220]} name="Quantity" />
         {q10 !== null && q90 !== null && (
           <ReferenceArea
             x1={bandFrom}
@@ -119,7 +120,7 @@ export function HistoryChart({
             );
           }}
         />
-        <Scatter isAnimationActive={false} data={verified} fill={C.primary} fillOpacity={0.65} name="Past awards" />
+        <Scatter isAnimationActive={false} data={verified} fill={C.primary} fillOpacity={0.55} stroke="#fff" strokeWidth={1} name="Past awards" />
         {derived.length > 0 && (
           <Scatter isAnimationActive={false} data={derived} fill="transparent" stroke={C.muted} strokeDasharray="2 2" name="Unverified" />
         )}

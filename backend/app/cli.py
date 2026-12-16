@@ -47,6 +47,7 @@ def bootstrap() -> None:
     _maybe_queue_initial_live_load()
     _maybe_queue_engine_refresh()
     _purge_dummy_data()
+    _repair_placeholder_names()
     if get_settings().auto_seed and get_settings().connector_mode == "fixture":
         from sqlalchemy import func, select
 
@@ -64,6 +65,21 @@ def bootstrap() -> None:
             typer.echo(f"AUTO_SEED: {n} organization(s) present, skipping seed")
     _maybe_switch_catalog()
     _secure_accounts()
+
+
+def _repair_placeholder_names() -> None:
+    """Open lines named after a first-article or lot-testing clause get the part's real name (or a PDF re-fetch)."""
+    if get_settings().connector_mode == "fixture":
+        return
+    import logging
+
+    from app.db import session_scope
+    from app.pipelines.names import repair_placeholder_names
+
+    with session_scope() as db:
+        out = repair_placeholder_names(db)
+    if out:
+        logging.getLogger(__name__).info("item names repaired: %s", out)
 
 
 def _purge_dummy_data() -> None:

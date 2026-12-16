@@ -12,6 +12,7 @@ from app.connectors.parsers.dibbs_files import ApprovedSourceRow, BqRow, IndexLi
 from app.connectors.parsers.dibbs_html import RecordPage
 from app.connectors.parsers.dibbs_pdf import HistoryRow, RfqPdf
 from app.models import ApprovedSource, AwardHistory, NsnItem, Solicitation, SolicitationLine
+from app.pipelines.names import better_name, contract_base, is_placeholder_name
 
 # Acquisition Method Suffix Codes that restrict a buy to approved sources (DoD AMSC definitions:
 # B restricted/data not available, C engineering source approval, D data not physically available,
@@ -29,8 +30,7 @@ def upsert_nsn_item(db: Session, nsn: str, nomenclature: str | None, uoi: str | 
     if item is None:
         item = NsnItem(nsn=nsn, fsc=nsn[:4])
         db.add(item)
-    if nomenclature and (not item.nomenclature or len(nomenclature) > len(item.nomenclature)):
-        item.nomenclature = nomenclature
+    item.nomenclature = better_name(item.nomenclature, nomenclature)
     item.unit_of_issue = uoi or item.unit_of_issue
     item.amsc = amsc or item.amsc
     item.last_seen_at = datetime.now(UTC)
@@ -118,7 +118,8 @@ def upsert_from_index(
         line.nsn = il.item
         line.fsc = il.fsc
         line.niin = il.item[4:]
-        line.nomenclature = line.nomenclature or il.nomenclature
+        known = db.get(NsnItem, il.item)
+        line.nomenclature = better_name(better_name(line.nomenclature, il.nomenclature), known.nomenclature if known else None)
         line.quantity = float(il.quantity or 1)
         line.unit_of_issue = il.unit_of_issue
         line.amsc = il.amsc or None
@@ -141,8 +142,8 @@ def apply_record_page(db: Session, sol: Solicitation, rec: RecordPage) -> None:
     by_pr = {ln.purchase_request: ln for ln in sol.lines}
     for item in rec.items:
         ln = by_pr.get(item.purchase_request)
-        if ln is not None and item.nomenclature and len(item.nomenclature) > len(ln.nomenclature or ""):
-            ln.nomenclature = item.nomenclature
+        if ln is not None and item.nomenclature:
+            ln.nomenclature = better_name(ln.nomenclature, item.nomenclature)
     if rec.award and len(sol.lines) == 1:
         ln = sol.lines[0]
         if rec.award.total_value and ln.quantity:
@@ -190,6 +191,13 @@ def apply_rfq_pdf(db: Session, sol: Solicitation, pdf: RfqPdf) -> dict:
         ln = by_pr.get(clin.purchase_request or "") or by_nsn.get(clin.nsn or "")
         if ln is not None and clin.delivery_days and not ln.delivery_days:
             ln.delivery_days = clin.delivery_days
+    for nsn, desc in pdf.descriptions.items():
+        ln = by_nsn.get(nsn)
+        if ln is not None and (not ln.nomenclature or is_placeholder_name(ln.nomenclature)):
+            ln.nomenclature = desc
+            item = db.get(NsnItem, nsn)
+            if item is not None and (not item.nomenclature or is_placeholder_name(item.nomenclature)):
+                item.nomenclature = desc
     nsns = {ln.nsn for ln in sol.lines}
     sources = [(nsn, cage, pn) for cage, pn, _ in pdf.approved_sources for nsn in (nsns if len(nsns) == 1 else [])]
     n_src = upsert_approved_sources(db, sources, "rfq_pdf")
@@ -218,15 +226,16 @@ def upsert_awards(db: Session, rows: list[dict]) -> int:
     if not rows:
         return 0
     nsns = {r["nsn"] for r in rows}
+    # A contract and its modifications ("...P00001") are one award: key on the base contract number.
     existing: dict[tuple, AwardHistory] = {
-        (a.nsn, a.contract_number, a.award_date, float(a.quantity)): a
+        (a.nsn, contract_base(a.contract_number), a.award_date, float(a.quantity)): a
         for a in db.execute(select(AwardHistory).where(AwardHistory.nsn.in_(nsns))).scalars()
     }
     n = 0
     for r in rows:
         if not r.get("unit_price") or r["unit_price"] <= 0 or not r.get("quantity"):
             continue
-        key = (r["nsn"], r["contract_number"], r["award_date"], float(r["quantity"]))
+        key = (r["nsn"], contract_base(r["contract_number"]), r["award_date"], float(r["quantity"]))
         a = existing.get(key)
         if a is not None:
             if r.get("solicitation_number") and not a.solicitation_number:

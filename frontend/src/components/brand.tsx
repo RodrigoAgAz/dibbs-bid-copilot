@@ -5,8 +5,8 @@ export const PRODUCT = "The Invisible Hand";
 export const TAGLINE = "Bid where the market clears";
 
 /**
- * The mark: an open hand drawn in gold that fades out toward the wrist, the "invisible hand" that sets the
- * price, on an ink tile. Hand outline after Lucide's "hand" (ISC license).
+ * The mark: an open hand in white that fades out toward the wrist, the "invisible hand" that sets the
+ * price, on an indigo-to-violet tile. Hand outline after Lucide's "hand" (ISC license).
  */
 export function HandMark({ className, title = PRODUCT }: { className?: string; title?: string }) {
   const id = useId().replace(/:/g, "");
@@ -14,13 +14,13 @@ export function HandMark({ className, title = PRODUCT }: { className?: string; t
     <svg viewBox="0 0 32 32" className={cn("h-7 w-7 shrink-0", className)} role="img" aria-label={title}>
       <defs>
         <linearGradient id={`${id}-tile`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style={{ stopColor: "hsl(var(--brand-ink-2))" }} />
-          <stop offset="1" style={{ stopColor: "hsl(var(--brand-ink))" }} />
+          <stop offset="0" style={{ stopColor: "hsl(243 75% 59%)" }} />
+          <stop offset="1" style={{ stopColor: "hsl(268 80% 56%)" }} />
         </linearGradient>
         <linearGradient id={`${id}-hand`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "hsl(var(--brand-gold))" }} />
-          <stop offset="0.65" style={{ stopColor: "hsl(var(--brand-gold))", stopOpacity: 0.85 }} />
-          <stop offset="1" style={{ stopColor: "hsl(var(--brand-gold))", stopOpacity: 0.15 }} />
+          <stop offset="0" style={{ stopColor: "#fff" }} />
+          <stop offset="0.65" style={{ stopColor: "#fff", stopOpacity: 0.9 }} />
+          <stop offset="1" style={{ stopColor: "#fff", stopOpacity: 0.25 }} />
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="8" fill={`url(#${id}-tile)`} />
@@ -47,8 +47,7 @@ export function Brand({ size = "md", className, sub }: { size?: "sm" | "md" | "l
     <span className={cn("inline-flex items-center gap-2", className)}>
       <HandMark className={size === "lg" ? "h-9 w-9" : size === "sm" ? "h-6 w-6" : "h-7 w-7"} />
       <span className="leading-none">
-        <span className={cn("block font-serif tracking-tight text-foreground", size === "lg" ? "text-xl" : size === "sm" ? "text-[15px]" : "text-[17px]")}>
-          <span className="text-[0.72em] uppercase tracking-[0.14em] text-muted-foreground">The </span>
+        <span className={cn("block font-semibold tracking-tight text-foreground", size === "lg" ? "text-xl" : size === "sm" ? "text-[15px]" : "text-base")}>
           Invisible Hand
         </span>
         {sub ? <span className="mt-1 block text-[11px] text-muted-foreground">{sub}</span> : null}

@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import logging
+import threading
+import time
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -127,7 +131,61 @@ def data_health(db: Session = Depends(get_db)) -> dict:
     """Public data freshness (DIBBS-derived counts and pipeline timestamps only; no tenant data).
 
     Drives the "data updated" indicator in the app and lets operators check a deployment without logging in.
+    Computing it scans the award history (tens of seconds on production, past the web proxy's 30 s limit), so the
+    answer is served from a per-process cache that refreshes in the background once it is 5 minutes old.
     """
+    with _health_lock:
+        hit = _health_cache.get("v")
+    if hit is not None:
+        if time.monotonic() - hit[0] >= HEALTH_TTL_SECONDS:
+            refresh_health_in_background()
+        return hit[1]
     from app.services.ops import data_health as compute
 
-    return compute(db)
+    out = compute(db)
+    with _health_lock:
+        _health_cache["v"] = (time.monotonic(), out)
+    return out
+
+
+HEALTH_TTL_SECONDS = 300
+_health_cache: dict[str, tuple[float, dict]] = {}
+_health_lock = threading.Lock()
+_refreshing = {"on": False}
+log = logging.getLogger(__name__)
+
+
+def _compute_into_cache() -> None:
+    from app.db import SessionLocal
+    from app.services.ops import data_health as compute
+
+    db = SessionLocal()
+    try:
+        out = compute(db)
+    finally:
+        db.close()
+    with _health_lock:
+        _health_cache["v"] = (time.monotonic(), out)
+
+
+def refresh_health_in_background() -> None:
+    """Recompute the data-health answer on a thread; at most one refresh runs at a time."""
+    with _health_lock:
+        if _refreshing["on"]:
+            return
+        _refreshing["on"] = True
+
+    def run() -> None:
+        try:
+            _compute_into_cache()
+        except Exception:  # pragma: no cover - logged, retried on the next stale read
+            log.exception("data health refresh failed")
+        finally:
+            with _health_lock:
+                _refreshing["on"] = False
+
+    threading.Thread(target=run, name="health-refresh", daemon=True).start()
+
+
+def clear_health_cache() -> None:
+    _health_cache.clear()

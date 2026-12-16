@@ -6,7 +6,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, unwrap } from "@/lib/api/client";
-import { useReadOnly } from "@/lib/hooks";
+import { useMe, useReadOnly } from "@/lib/hooks";
 
 /** Plain text, no byte-order mark: the file goes to DIBBS's batch quote upload as written. */
 function downloadText(filename: string, text: string) {
@@ -24,6 +24,7 @@ function downloadText(filename: string, text: string) {
  */
 export function DibbsExportButton({ lineIds, label = "DIBBS quote file" }: { lineIds?: number[]; label?: string }) {
   const readOnly = useReadOnly();
+  const { data: me } = useMe();
   const [notes, setNotes] = useState<string[]>([]);
   const run = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/rfq/dibbs-batch", { body: { line_ids: lineIds ?? null } })),
@@ -33,7 +34,8 @@ export function DibbsExportButton({ lineIds, label = "DIBBS quote file" }: { lin
     },
     onError: () => setNotes([]),
   });
-  if (readOnly) return null;
+  // Hidden until we know who is signed in, so read-only visitors don't see it flash up and vanish.
+  if (!me || readOnly) return null;
   const err = run.error ? errorMessage(run.error) : null;
   return (
     <div className="flex flex-col items-end gap-1" data-testid="dibbs-export">

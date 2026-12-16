@@ -12,7 +12,7 @@ test("sign up, log in, see today's RFQs, open one, see a recommendation", async 
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bids" })).toBeVisible();
 
   // Log out, then log back in.
   await page.getByRole("button", { name: "Log out" }).click();
@@ -22,16 +22,15 @@ test("sign up, log in, see today's RFQs, open one, see a recommendation", async 
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
 
-  // The home page shows work lanes; the full list has today's RFQ lines (seeded) for the new organization.
+  // Bids lists today's RFQ lines (seeded) for the new organization; "Best bets" is the default tab.
   await expect(page.getByTestId("quick-find")).toBeVisible();
-  await page.getByRole("link", { name: "All lines" }).first().click();
-  await expect(page).toHaveURL(/\/lines/);
+  await expect(page.getByTestId("tab-best")).toHaveAttribute("aria-selected", "true");
   const rows = page.getByTestId("rfq-row");
   await expect(rows.first()).toBeVisible();
   expect(await rows.count()).toBeGreaterThan(0);
 
   // Open the top-ranked line and see its recommendation.
-  const sol = (await rows.first().locator("a").first().innerText()).trim();
+  const sol = (await rows.first().getAttribute("data-sn")) ?? "";
   await rows.first().locator("a").first().click();
   await expect(page).toHaveURL(new RegExp(`/rfq/${sol}`));
   const rec = page.getByTestId("recommendation").first();
@@ -39,14 +38,14 @@ test("sign up, log in, see today's RFQs, open one, see a recommendation", async 
   await expect(rec.getByTestId("recommended-bid")).toHaveText(/\$\d/);
   // The simple view leads with the answer in plain words...
   await expect(rec.getByText("Chance to win at this bid", { exact: true })).toBeVisible();
-  await expect(page.getByText("Chance to win at each price").first()).toBeVisible();
   await expect(page.getByText("What DLA paid before").first()).toBeVisible();
+  await expect(page.getByTestId("line-tab-history").first()).toBeVisible();
   await expect(page.getByText("Landed cost per unit")).toHaveCount(0);
 
   // ...and "Show the maths" brings back the model's working.
   await page.getByRole("switch", { name: "Show the maths" }).click();
   await expect(rec.getByText("P(win) at this bid", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("P(win) vs bid").first()).toBeVisible();
-  await expect(page.getByText("Procurement history").first()).toBeVisible();
+  await expect(page.getByTestId("maths-panels").first()).toBeVisible();
   await expect(page.getByText("Landed cost per unit").first()).toBeVisible();
 });

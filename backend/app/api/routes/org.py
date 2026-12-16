@@ -24,10 +24,12 @@ FSC_PATTERN = r"^\d{4}$"
 @router.get("/org/members", response_model=list[UserOut])
 def list_members(ctx: TenantContext = Depends(get_tenant)) -> list[UserOut]:
     users = ctx.db.execute(select(User).order_by(User.created_at)).scalars().all()
+    # Read-only seats (and the public demo, which anyone can open) don't get the team's email addresses.
+    private = ctx.user.role == UserRole.viewer
     return [
         UserOut(
             id=u.id,
-            email=u.email,
+            email=u.email if not private or u.id == ctx.user.id else "",
             full_name=u.full_name,
             role=u.role.value,
             is_superadmin=u.is_superadmin,
@@ -40,6 +42,10 @@ def list_members(ctx: TenantContext = Depends(get_tenant)) -> list[UserOut]:
 
 @router.get("/org/invitations", response_model=list[InvitationOut])
 def list_invitations(ctx: TenantContext = Depends(get_tenant)) -> list[InvitationOut]:
+    # Pending invitations carry personal email addresses: owners and members only, never read-only seats or the
+    # public demo.
+    if ctx.user.role == UserRole.viewer:
+        return []
     rows = ctx.db.execute(select(Invitation).order_by(Invitation.created_at.desc())).scalars().all()
     return [InvitationOut(id=i.id, email=i.email, role=i.role.value, created_at=i.created_at,
                           expires_at=i.expires_at, accepted_at=i.accepted_at) for i in rows]

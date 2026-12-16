@@ -10,10 +10,10 @@ export default function NotFound() {
         <Brand size="md" />
       </Link>
       <h1 className="text-xl font-semibold">Page not found</h1>
-      <p className="max-w-sm text-sm text-muted-foreground">The page you asked for doesn&apos;t exist. Solicitations live at /rfq/&lt;solicitation number&gt;.</p>
+      <p className="max-w-sm text-sm text-muted-foreground">The page you asked for doesn&apos;t exist. If you followed a link to a solicitation, it may have closed.</p>
       <div className="flex gap-3 text-sm">
         <Link className="text-primary hover:underline" href="/dashboard">
-          Today&apos;s solicitations
+          Today&apos;s bids
         </Link>
         <Link className="text-primary hover:underline" href="/">
           Home

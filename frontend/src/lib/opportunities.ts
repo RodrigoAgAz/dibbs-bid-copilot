@@ -141,3 +141,32 @@ export function filtersFromQuery(q: URLSearchParams, base: DashboardFilters): Da
   if (fsc && /^\d{4}$/.test(fsc)) f.fscs = [fsc];
   return f;
 }
+
+/** One backend no-bid reason ("line value $614,484 exceeds the max line value $250,000") in plain English. */
+function skipOne(r: string): string {
+  const t = r.trim();
+  let m: RegExpMatchArray | null;
+  if (/^approved-source-only item with no conforming quote/i.test(t))
+    return "Only approved manufacturers' parts are accepted, and no supplier has quoted an approved part yet";
+  if ((m = t.match(/^line value \$([\d,]+) exceeds the max line value \$([\d,]+)/i)))
+    return `The order is worth about $${m[1]}, above your $${m[2]} limit per line (Settings)`;
+  if ((m = t.match(/^expected profit \$([\d,.]+) is below the \$([\d,.]+) floor/i)))
+    return `Expected profit of $${m[1]} is below your $${m[2]} minimum (Settings)`;
+  if ((m = t.match(/^set-aside (\S+) is not in your eligibility list/i)))
+    return `Set aside for ${m[1]} businesses, which you haven't ticked in Settings`;
+  if ((m = t.match(/^cost too high: (.*)/i))) return `Too expensive to win: ${m[1]}`;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** All of a line's no-bid reasons, in plain English. */
+export function skipReasons(raw: string | null | undefined): string[] {
+  return (raw ?? "")
+    .split(/;\s+/)
+    .filter(Boolean)
+    .map(skipOne);
+}
+
+/** Lowercase letters and digits only, so "Stow-Stop", "stow stop" and "STOW,STOP" all match each other. */
+export function searchKey(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]/g, "");
+}

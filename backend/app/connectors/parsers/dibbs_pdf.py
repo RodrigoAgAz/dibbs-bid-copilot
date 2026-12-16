@@ -117,6 +117,9 @@ class RfqPdf:
     approved_sources: list[tuple[str, str, str]] = field(default_factory=list)  # (cage, part number, company)
     history: list[HistoryRow] = field(default_factory=list)
     no_history: bool = False
+    # "NSN/MATERIAL:<nsn>" / "ITEM DESCRIPTION" / "<name>" in section B: the part's real name, which the daily index
+    # sometimes replaces with a clause title ("CONTRACTOR FIRST ARTIC").
+    descriptions: dict[str, str] = field(default_factory=dict)
 
 
 HDR_RE = re.compile(r"^(SP\w{4}-\d\d-[TUQ]-\w{4}) (\d{4} [A-Z]{3} \d\d) (\S+)")
@@ -150,6 +153,11 @@ def parse_rfq_pdf_text(text: str) -> RfqPdf:
     full = "\n".join(lines)
     out = RfqPdf()
     for i, line in enumerate(lines):
+        if line.startswith("NSN/MATERIAL:") and i + 2 < len(lines) and lines[i + 1] == "ITEM DESCRIPTION":
+            nsn = line.split(":", 1)[1].strip()
+            desc = lines[i + 2].strip()
+            if nsn and desc and nsn not in out.descriptions and len(desc) <= 120 and not desc.endswith(":"):
+                out.descriptions[nsn] = desc
         if out.solicitation_number is None and (m := HDR_RE.match(line)):
             out.solicitation_number = m.group(1).replace("-", "")
             out.issue_date = _pdf_date(m.group(2))

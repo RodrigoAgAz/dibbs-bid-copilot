@@ -36,7 +36,10 @@ export default function LoginPage() {
       body: { email: String(form.get("email")), password: String(form.get("password")) },
     });
     setBusy(false);
-    if (error) return setError(errorMessage(error));
+    if (error) {
+      const msg = errorMessage(error);
+      return setError(/invalid email or password/i.test(msg) ? `Wrong ${AUTH_PAGES ? "email" : "username"} or password.` : msg);
+    }
     const next = params.get("next");
     router.replace(next && next.startsWith("/") ? next : "/dashboard");
     router.refresh();
@@ -56,7 +59,7 @@ export default function LoginPage() {
           <Button type="submit" disabled={busy}>
             {busy ? "Logging in…" : "Log in"}
           </Button>
-          {AUTH_PAGES && options.data?.public_demo && (
+          {options.data?.public_demo && (
             <>
               <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
                 <span className="h-px flex-1 bg-border" />
@@ -64,7 +67,7 @@ export default function LoginPage() {
                 <span className="h-px flex-1 bg-border" />
               </div>
               <Button type="button" variant="outline" disabled={busy} onClick={exploreDemo} data-testid="explore-demo">
-                Explore the live demo (no sign-up)
+                Try the live demo (no account needed)
               </Button>
             </>
           )}

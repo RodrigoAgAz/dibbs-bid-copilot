@@ -66,6 +66,12 @@ def create_app() -> FastAPI:
     app.include_router(suppliers.router)
 
     _include_optional_routers(app)
+    if s.connector_mode != "fixture":
+        # Warm the data-health answer at start-up so the first visitor doesn't wait for (or time out on) it.
+        @app.on_event("startup")
+        def _warm_health() -> None:
+            health.refresh_health_in_background()
+
     return app
 
 

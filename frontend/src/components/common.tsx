@@ -18,10 +18,10 @@ export function WriteGuard({ children, className }: { children: React.ReactNode;
 
 export function PageHeader({ title, description, actions }: { title: string; description?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-serif text-2xl tracking-tight">{title}</h1>
-        {description ? <p className="mt-0.5 text-xs text-muted-foreground">{description}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -30,11 +30,11 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Stat({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "good" | "warn" | "bad" }) {
   return (
-    <div className="rounded-lg border bg-card px-3 py-2.5 shadow-sm">
-      <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
+    <div className="rounded-xl border bg-card px-4 py-3.5 shadow-card">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
       <div
         className={cn(
-          "num mt-0.5 text-lg font-semibold",
+          "num mt-1 text-xl font-semibold tracking-tight",
           tone === "good" && "text-success",
           tone === "warn" && "text-warning",
           tone === "bad" && "text-destructive",
@@ -42,7 +42,7 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
       >
         {value}
       </div>
-      {hint ? <div className="text-[11px] text-muted-foreground">{hint}</div> : null}
+      {hint ? <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div> : null}
     </div>
   );
 }
@@ -58,7 +58,7 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
 export function ErrorState({ error }: { error: unknown }) {
   const msg = error instanceof Error ? error.message : String(error ?? "Something went wrong");
   return (
-    <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+    <div role="alert" className="flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
       <AlertTriangle className="h-4 w-4" /> {msg}
     </div>
   );
@@ -66,10 +66,12 @@ export function ErrorState({ error }: { error: unknown }) {
 
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed py-10 text-center">
-      <Inbox className="h-6 w-6 text-muted-foreground" />
+    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-card/50 py-12 text-center">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+        <Inbox className="h-5 w-5 text-muted-foreground" />
+      </span>
       <div className="text-sm font-medium">{title}</div>
-      {children ? <div className="max-w-md text-xs text-muted-foreground">{children}</div> : null}
+      {children ? <div className="max-w-md text-sm text-muted-foreground">{children}</div> : null}
     </div>
   );
 }

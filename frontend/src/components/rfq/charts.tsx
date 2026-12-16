@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -270,3 +272,31 @@ export function Contributions({ items }: { items: { feature: string; value: unkn
   );
 }
 
+
+/** The simple chance-to-win curve: one shaded line, the suggested bid, and the bid being tried. */
+export function SimpleCurve({ curve, recommended, picked }: { curve: CurvePoint[]; recommended: number | null; picked: number | null }) {
+  if (!curve?.length) return null;
+  const bids = curve.map((c) => c.bid);
+  const xLo = Math.min(...bids);
+  const xHi = Math.max(...bids);
+  const xTicks = niceTicks(xLo, xHi, 4).filter((t) => t >= xLo && t <= xHi);
+  return (
+    <ResponsiveContainer width="100%" height={190}>
+      <AreaChart data={curve} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <defs>
+          <linearGradient id="pwin-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={C.primary} stopOpacity={0.28} />
+            <stop offset="1" stopColor={C.primary} stopOpacity={0.02} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid stroke={C.grid} strokeDasharray="3 3" vertical={false} />
+        <XAxis dataKey="bid" type="number" domain={[xLo, xHi]} ticks={xTicks} tickFormatter={axisMoney} tick={AXIS} axisLine={false} tickLine={false} />
+        <YAxis domain={[0, 1]} ticks={[0, 0.5, 1]} tickFormatter={(v) => pct(v)} tick={AXIS} width={40} axisLine={false} tickLine={false} />
+        <Tooltip {...TT} labelFormatter={(v) => `Bid ${money(Number(v))}`} formatter={(v: number) => [pct(v), "Chance to win"]} />
+        <Area isAnimationActive={false} type="monotone" dataKey="p_win" stroke={C.primary} strokeWidth={2} fill="url(#pwin-fill)" />
+        {recommended ? <ReferenceLine x={recommended} stroke={C.primary} strokeWidth={1.5} ifOverflow="extendDomain" label={{ value: "suggested", position: "insideTopRight", fontSize: 10, fill: C.primary }} /> : null}
+        {picked && picked !== recommended ? <ReferenceLine x={picked} stroke="hsl(var(--foreground))" strokeDasharray="4 3" ifOverflow="extendDomain" /> : null}
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}

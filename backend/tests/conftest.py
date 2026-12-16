@@ -104,6 +104,7 @@ def _truncate(engine) -> None:
 @pytest.fixture(autouse=True)
 def _clean_state(engine):
     from app.api.routes.health import clear_health_cache
+    from app.api.routes.history import clear_pilot_cache
     from app.core.ratelimit import get_limiter
     from app.services.competitors import clear_competitor_index
     from app.services.email.providers import set_email_provider
@@ -118,6 +119,7 @@ def _clean_state(engine):
     clear_item_index()
     clear_model_cache()
     clear_health_cache()
+    clear_pilot_cache()
     yield
 
 

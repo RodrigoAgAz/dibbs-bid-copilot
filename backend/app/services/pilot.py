@@ -50,7 +50,7 @@ def _best_award(rows: list[AwardHistory]) -> AwardHistory:
     return sorted(rows, key=lambda a: (_SOURCE_RANK.get(a.source, 2), a.award_date, a.id))[0]
 
 
-def collect_pilot_lines(db: Session, org_id: int) -> tuple[list[PilotLine], dict]:
+def collect_pilot_lines(db: Session, org_id: int, quick: bool = False) -> tuple[list[PilotLine], dict]:
     """Every awarded line of the organization that the evaluation can score, plus counts of what was left out."""
     org = db.get(Organization, org_id)
     cage = (org.cage_code or "").strip().upper() if org else ""
@@ -62,7 +62,7 @@ def collect_pilot_lines(db: Session, org_id: int) -> tuple[list[PilotLine], dict
             or_(Recommendation.actual_bid.is_not(None), Recommendation.source == HISTORICAL),
         )
     ).scalar_one()
-    if not firm:
+    if quick or not firm:
         n = db.execute(select(func.count()).select_from(Recommendation).where(Recommendation.organization_id == org_id)).scalar_one()
         return [], {"recommendations": n, "historical_rows": 0, "firm_bids": 0, "with_actual_cost": 0, "awarded": 0,
                     "verified_price": 0, "outcomes_from_firm": 0, "with_pre_award_decision": 0,
@@ -192,11 +192,11 @@ def _contestability(db: Session, lines: list[PilotLine]) -> dict:
     return {"by_fsc": by_fsc, "own_lines": own}
 
 
-def evaluate_pilot(db: Session, org_id: int) -> dict:
-    """The full evaluation as one JSON-able dict (API, report, CLI)."""
+def evaluate_pilot(db: Session, org_id: int, quick: bool = False) -> dict:
+    """The full evaluation as one JSON-able dict (API, report, CLI). `quick`: skip the scan (no lines compared yet)."""
     org = db.get(Organization, org_id)
     s = org_settings(db, org_id)
-    lines, inputs = collect_pilot_lines(db, org_id)
+    lines, inputs = collect_pilot_lines(db, org_id, quick=quick)
     summary = summarize(lines, float(s.pursuit_hours_per_line or 0.33))
     cost_model = _cost_model(db, org_id, s)
     contest = _contestability(db, lines) if lines else {"by_fsc": [], "own_lines": {"n": 0}}

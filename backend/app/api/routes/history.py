@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import logging
+import threading
+import time
 from datetime import UTC, datetime
 from statistics import median
 
@@ -9,6 +12,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 
 from app.api.deps import get_tenant
+from app.config import get_settings
 from app.core.tenancy import TenantContext
 from app.core.timeutil import today_et
 from app.models import (
@@ -29,10 +33,67 @@ router = APIRouter(prefix="/api", tags=["history"])
 @router.get("/history/pilot", response_model=PilotOut)
 def pilot(ctx: TenantContext = Depends(get_tenant)) -> PilotOut:
     """The pilot loop for this organization: the tool's pre-award decisions against the firm's own bids, costs and
-    outcomes on awarded lines, as completed profit per broker-hour (services/pilot.py; also `pilot-report` on the CLI)."""
+    outcomes on awarded lines, as completed profit per broker-hour (services/pilot.py; also `pilot-report` on the CLI).
+
+    The full evaluation scans every recommendation and award of the organization (longer than the web proxy waits on
+    production), so it is cached per organization and refreshed in the background once it is 10 minutes old. The
+    first request for an organization returns at once without the comparison and starts computing it.
+    """
     from app.services.pilot import evaluate_pilot
 
-    return PilotOut(**evaluate_pilot(ctx.db, ctx.org_id))
+    org_id = ctx.org_id
+    with _pilot_lock:
+        hit = _pilot_cache.get(org_id)
+    if hit is not None:
+        if time.monotonic() - hit[0] >= PILOT_TTL_SECONDS:
+            _refresh_pilot(org_id)
+        return PilotOut(**hit[1])
+    if get_settings().connector_mode == "fixture":  # tests and local demos: small data, answer directly
+        out = evaluate_pilot(ctx.db, org_id)
+        with _pilot_lock:
+            _pilot_cache[org_id] = (time.monotonic(), out)
+        return PilotOut(**out)
+    _refresh_pilot(org_id)
+    return PilotOut(**evaluate_pilot(ctx.db, org_id, quick=True))
+
+
+PILOT_TTL_SECONDS = 600
+_pilot_cache: dict[int, tuple[float, dict]] = {}
+_pilot_running: set[int] = set()
+_pilot_lock = threading.Lock()
+log = logging.getLogger(__name__)
+
+
+def _refresh_pilot(org_id: int) -> None:
+    """Compute one organization's pilot evaluation on a thread; at most one run per organization at a time."""
+    with _pilot_lock:
+        if org_id in _pilot_running:
+            return
+        _pilot_running.add(org_id)
+
+    def run() -> None:
+        from app.core.tenancy import bind_session_to_org
+        from app.db import SessionLocal
+        from app.services.pilot import evaluate_pilot
+
+        db = SessionLocal()
+        try:
+            bind_session_to_org(db, org_id)
+            out = evaluate_pilot(db, org_id)
+            with _pilot_lock:
+                _pilot_cache[org_id] = (time.monotonic(), out)
+        except Exception:  # pragma: no cover - logged; retried on the next request
+            log.exception("pilot evaluation failed for org %s", org_id)
+        finally:
+            db.close()
+            with _pilot_lock:
+                _pilot_running.discard(org_id)
+
+    threading.Thread(target=run, name=f"pilot-{org_id}", daemon=True).start()
+
+
+def clear_pilot_cache() -> None:
+    _pilot_cache.clear()
 
 
 @router.get("/history", response_model=HistoryOut)

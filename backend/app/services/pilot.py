@@ -18,7 +18,7 @@ from pathlib import Path
 from statistics import median
 
 import numpy as np
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.timeutil import today_et
@@ -54,6 +54,19 @@ def collect_pilot_lines(db: Session, org_id: int) -> tuple[list[PilotLine], dict
     """Every awarded line of the organization that the evaluation can score, plus counts of what was left out."""
     org = db.get(Organization, org_id)
     cage = (org.cage_code or "").strip().upper() if org else ""
+    # Nothing to compare until the firm has recorded or imported a bid: answer from two counts instead of scanning
+    # every recommendation and award (which took longer than the web proxy allows on production).
+    firm = db.execute(
+        select(func.count()).select_from(Recommendation).where(
+            Recommendation.organization_id == org_id,
+            or_(Recommendation.actual_bid.is_not(None), Recommendation.source == HISTORICAL),
+        )
+    ).scalar_one()
+    if not firm:
+        n = db.execute(select(func.count()).select_from(Recommendation).where(Recommendation.organization_id == org_id)).scalar_one()
+        return [], {"recommendations": n, "historical_rows": 0, "firm_bids": 0, "with_actual_cost": 0, "awarded": 0,
+                    "verified_price": 0, "outcomes_from_firm": 0, "with_pre_award_decision": 0,
+                    "decisions_from_updated_at": 0, "skipped_no_cost_basis": 0}
     rows = db.execute(
         select(Recommendation, SolicitationLine, Solicitation)
         .join(SolicitationLine, Recommendation.solicitation_line_id == SolicitationLine.id)

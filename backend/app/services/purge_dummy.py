@@ -15,6 +15,7 @@ The workspace is renamed from the fictional "Atlas Federal Supply (demo)" and it
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, select, union
 from sqlalchemy.orm import Session
@@ -39,6 +40,10 @@ log = logging.getLogger(__name__)
 
 SYNTHETIC_PREFIX = "SPEZZ"
 LEGACY_DEMO_ORG = "Atlas Federal Supply (demo)"
+SEED_DEMO_CAGE = "9ZDM1"  # the seed's made-up CAGE for the public demo company
+# The clean-up first went live on 9 Dec 2026 (UTC). Rows in the demo workspace from before then are the seed's
+# made-up suppliers, quotes and emails; anything created since is real use and is never touched.
+SEEDED_BEFORE = datetime(2026, 12, 9, 21, 0, tzinfo=UTC)
 
 
 def _count(db: Session, model, *where) -> int:
@@ -87,17 +92,23 @@ def purge_dummy_data(db: Session) -> dict[str, int]:
         db.execute(delete(Organization).where(Organization.id.in_(others)))  # cascades users, contacts, quotes...
     if keep is not None:
         keep.name = DEMO_VIEWER_ORG
-        keep.cage_code = None
+        if keep.cage_code == SEED_DEMO_CAGE:
+            keep.cage_code = None
         org = keep.id
-        out["supplier_contacts"] = _count(db, SupplierContact, SupplierContact.organization_id == org)
-        out["quote_requests"] = _count(db, QuoteRequest, QuoteRequest.organization_id == org)
-        out["emails"] = _count(db, EmailMessage, EmailMessage.organization_id == org)
-        out["snapshots"] = _count(db, RecommendationSnapshot, RecommendationSnapshot.organization_id == org)
-        db.execute(delete(CallLog).where(CallLog.organization_id == org))
-        db.execute(delete(EmailMessage).where(EmailMessage.organization_id == org))
-        db.execute(delete(QuoteRequest).where(QuoteRequest.organization_id == org))  # cascades supplier quotes
-        db.execute(delete(SupplierContact).where(SupplierContact.organization_id == org))
-        db.execute(delete(RecommendationSnapshot).where(RecommendationSnapshot.organization_id == org))
+        # Only rows from before this clean-up first went live are the seed's made-up ones. Anything created in the
+        # demo workspace since then is real use and stays.
+        old = SEEDED_BEFORE
+        out["supplier_contacts"] = _count(db, SupplierContact, SupplierContact.organization_id == org, SupplierContact.created_at < old)
+        out["quote_requests"] = _count(db, QuoteRequest, QuoteRequest.organization_id == org, QuoteRequest.created_at < old)
+        out["emails"] = _count(db, EmailMessage, EmailMessage.organization_id == org, EmailMessage.created_at < old)
+        out["snapshots"] = _count(db, RecommendationSnapshot, RecommendationSnapshot.organization_id == org,
+                                  RecommendationSnapshot.created_at < old)
+        db.execute(delete(CallLog).where(CallLog.organization_id == org, CallLog.started_at < old))
+        db.execute(delete(EmailMessage).where(EmailMessage.organization_id == org, EmailMessage.created_at < old))
+        db.execute(delete(QuoteRequest).where(QuoteRequest.organization_id == org, QuoteRequest.created_at < old))  # cascades quotes
+        db.execute(delete(SupplierContact).where(SupplierContact.organization_id == org, SupplierContact.created_at < old))
+        db.execute(delete(RecommendationSnapshot).where(RecommendationSnapshot.organization_id == org,
+                                                        RecommendationSnapshot.created_at < old))
     db.flush()
     removed = {k: v for k, v in out.items() if v}
     if removed:

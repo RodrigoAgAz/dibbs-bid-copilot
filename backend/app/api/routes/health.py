@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import threading
+import time
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -130,4 +133,22 @@ def data_health(db: Session = Depends(get_db)) -> dict:
     """
     from app.services.ops import data_health as compute
 
-    return compute(db)
+    # Every app page shows the "data updated" indicator, and computing it scans the award history (seconds of work).
+    # The answer changes at most every couple of hours, so serve it from a short per-process cache.
+    with _health_lock:
+        hit = _health_cache.get("v")
+        if hit and time.monotonic() - hit[0] < HEALTH_TTL_SECONDS:
+            return hit[1]
+    out = compute(db)
+    with _health_lock:
+        _health_cache["v"] = (time.monotonic(), out)
+    return out
+
+
+HEALTH_TTL_SECONDS = 300
+_health_cache: dict[str, tuple[float, dict]] = {}
+_health_lock = threading.Lock()
+
+
+def clear_health_cache() -> None:
+    _health_cache.clear()

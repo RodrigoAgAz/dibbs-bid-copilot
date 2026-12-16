@@ -27,7 +27,15 @@ def _make_engine(url: str) -> Engine:
             cur.close()
 
         return eng
-    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+    # No parallel query workers: they need shared memory (/dev/shm), and the hosted Postgres container has too little.
+    # Big history/pilot queries then failed with "could not resize shared memory segment: No space left on device".
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        pool_size=10,
+        max_overflow=20,
+        connect_args={"options": "-c max_parallel_workers_per_gather=0"},
+    )
 
 
 def get_engine() -> Engine:

@@ -14,6 +14,7 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
 import { FSC_NAMES, formatDateTime } from "@/lib/format";
 import { useMe } from "@/lib/hooks";
+import { cn } from "@/lib/utils";
 
 type S = Schemas["SettingsOut"];
 const SET_ASIDES = [
@@ -147,6 +148,15 @@ function Team() {
   );
 }
 
+type SettingsTab = "sell" | "costs" | "dibbs" | "outreach" | "team";
+const SETTINGS_TABS: { key: SettingsTab; label: string }[] = [
+  { key: "sell", label: "What you sell" },
+  { key: "costs", label: "Costs & margins" },
+  { key: "dibbs", label: "DIBBS profile" },
+  { key: "outreach", label: "Suppliers & alerts" },
+  { key: "team", label: "Team" },
+];
+
 export default function SettingsPage() {
   const qc = useQueryClient();
   const { data: me } = useMe();
@@ -154,6 +164,7 @@ export default function SettingsPage() {
   const [s, setS] = useState<S | null>(null);
   const [fscInput, setFscInput] = useState("");
   const [fscError, setFscError] = useState<string | null>(null);
+  const [tab, setTab] = useState<SettingsTab>("sell");
   useEffect(() => {
     if (q.data) setS(q.data);
   }, [q.data]);
@@ -180,7 +191,7 @@ export default function SettingsPage() {
     <WriteGuard>
       <PageHeader
         title="Settings"
-        description="Saving recalculates landed costs and recommendations for today's lines."
+        description="Saving recalculates costs and suggested bids for today's lines."
         actions={
           <Button onClick={() => save.mutate(s)} disabled={save.isPending} data-testid="save-settings">
             {save.isSuccess ? <Check /> : null} Save settings
@@ -189,7 +200,7 @@ export default function SettingsPage() {
       />
       <FormError message={save.error ? errorMessage(save.error) : null} />
       {save.data && (save.data.loading_fscs?.length || save.data.recomputing_lines) ? (
-        <p className="mb-3 rounded-md border bg-muted/50 px-3 py-2 text-xs" data-testid="settings-notice">
+        <p className="mb-4 rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground" data-testid="settings-notice">
           {save.data.loading_fscs?.length
             ? `Loading the last 10 days of RFQs for FSC ${save.data.loading_fscs.join(", ")}: they appear on Today within a few minutes. `
             : ""}
@@ -198,11 +209,29 @@ export default function SettingsPage() {
             : ""}
         </p>
       ) : null}
+      <div className="-mx-4 mb-6 flex items-center gap-1 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0" role="tablist">
+        {SETTINGS_TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={cn(
+              "-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              tab === t.key ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
       <div className="grid gap-4 lg:grid-cols-2">
+        {tab === "sell" && (
         <Card>
           <CardHeader>
-            <CardTitle>FSC watchlist</CardTitle>
-            <CardDescription>Federal Supply Classes you quote. New RFQs in these FSCs land on your dashboard every morning.</CardDescription>
+            <CardTitle>Supply classes you sell</CardTitle>
+            <CardDescription>The Federal Supply Classes (FSCs) you quote. New solicitations in these classes appear on Bids every morning.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-1.5">
@@ -228,7 +257,9 @@ export default function SettingsPage() {
             {fscError && <p className="text-xs text-destructive" data-testid="fsc-error">{fscError}</p>}
           </CardContent>
         </Card>
+        )}
 
+        {tab === "costs" && (
         <Card>
           <CardHeader>
             <CardTitle>Margins &amp; limits</CardTitle>
@@ -264,7 +295,9 @@ export default function SettingsPage() {
             />
           </CardContent>
         </Card>
+        )}
 
+        {tab === "costs" && (
         <Card>
           <CardHeader>
             <CardTitle>Portfolio &amp; risk</CardTitle>
@@ -320,7 +353,9 @@ export default function SettingsPage() {
             />
           </CardContent>
         </Card>
+        )}
 
+        {tab === "costs" && (
         <Card>
           <CardHeader>
             <CardTitle>Cost inputs</CardTitle>
@@ -345,7 +380,9 @@ export default function SettingsPage() {
             <NumberField label="Cost of capital" value={Math.round(s.cost_of_capital_pct * 1000) / 10} onChange={(v) => set("cost_of_capital_pct", v / 100)} step="0.5" suffix="% / year" />
           </CardContent>
         </Card>
+        )}
 
+        {tab === "sell" && (
         <Card>
           <CardHeader>
             <CardTitle>Set-aside eligibility</CardTitle>
@@ -364,7 +401,9 @@ export default function SettingsPage() {
             ))}
           </CardContent>
         </Card>
+        )}
 
+        {tab === "outreach" && (
         <Card>
           <CardHeader>
             <CardTitle>Supplier outreach</CardTitle>
@@ -401,10 +440,11 @@ export default function SettingsPage() {
             )}
           </CardContent>
         </Card>
+        )}
 
-        <DibbsProfile value={(s.dibbs_profile ?? null) as Profile | null} onChange={(v) => set("dibbs_profile", v)} />
-        <Notifications />
-        <Team />
+        {tab === "dibbs" && <DibbsProfile value={(s.dibbs_profile ?? null) as Profile | null} onChange={(v) => set("dibbs_profile", v)} />}
+        {tab === "outreach" && <Notifications />}
+        {tab === "team" && <Team />}
       </div>
     </WriteGuard>
   );

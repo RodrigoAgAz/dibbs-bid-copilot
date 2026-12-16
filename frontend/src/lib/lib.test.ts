@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { buildWaterfall, bestPoint, historyPoints, niceTicks, quantile, timeAxis } from "./charts";
 import { DEFAULT_FILTERS, filterLines, splitNoBid, statusOf, type DashboardLine } from "./dashboard";
-import { countdown, featureValue, formatNsn, formatPhone, formatSolicitation, isDemoSolicitation, modelLabel, money, pct, plural, timeAgo } from "./format";
+import { countdown, dueChip, featureValue, formatNsn, formatPhone, formatSolicitation, isDemoSolicitation, modelLabel, money, pct, plural, prettyItem, timeAgo } from "./format";
 
 describe("format", () => {
+  it("turns DLA's all-caps nomenclature into readable names", () => {
+    expect(prettyItem("LIGHT,INFRARED TRANSM")).toBe("Light, Infrared Transm");
+    expect(prettyItem("LEVER BREAKAWAY")).toBe("Lever Breakaway");
+    expect(prettyItem("BARREL, M240 MACHINE GUN")).toBe("Barrel, M240 Machine Gun");
+    expect(prettyItem("Sleeve bushing")).toBe("Sleeve bushing");
+    expect(prettyItem(null)).toBe("Unnamed item");
+  });
+
+  it("labels due dates by urgency", () => {
+    expect(dueChip(0)).toEqual({ label: "Today", tone: "urgent" });
+    expect(dueChip(1)).toEqual({ label: "Tomorrow", tone: "urgent" });
+    expect(dueChip(3)).toEqual({ label: "In 3 days", tone: "soon" });
+    expect(dueChip(12)).toEqual({ label: "In 12 days", tone: "normal" });
+    expect(dueChip(-1).label).toBe("Past due");
+  });
+
   it("formats NSNs and solicitation numbers", () => {
     expect(formatNsn("5305011209897")).toBe("5305-01-120-9897");
     expect(formatNsn("4730LLQJ07784")).toBe("4730-LL-QJ0-7784");

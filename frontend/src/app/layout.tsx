@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
   icons: { icon: "/favicon.svg" },
 };
 
-// System font stack on purpose: no build-time font downloads, so builds work offline.
+// Inter is bundled from npm (no build-time font download), so builds still work offline.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">

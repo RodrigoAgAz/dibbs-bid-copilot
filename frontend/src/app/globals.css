@@ -4,39 +4,41 @@
 
 @layer base {
   :root {
-    --background: 40 20% 98%;
-    --foreground: 222 47% 11%;
+    /* Neutral zinc canvas, white surfaces, one indigo accent. */
+    --background: 240 20% 99%;
+    --foreground: 240 10% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 240 10% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 222 55% 30%;
-    --primary-foreground: 40 40% 98%;
-    --secondary: 220 14% 94%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 220 14% 95%;
-    --muted-foreground: 220 9% 42%;
-    --accent: 220 14% 93%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 72% 46%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 152 62% 32%;
-    --success-foreground: 0 0% 98%;
-    --warning: 35 92% 42%;
-    --warning-foreground: 0 0% 98%;
-    --border: 220 13% 88%;
-    --input: 220 13% 85%;
-    --ring: 222 55% 40%;
-    --radius: 0.5rem;
-    --chart-1: 222 58% 40%;
-    --chart-2: 152 62% 36%;
-    --chart-3: 35 92% 45%;
-    --chart-4: 0 72% 50%;
-    --chart-5: 262 60% 52%;
-    /* Brand: ink (the tile, the hero band) and gold (the hand) */
-    --brand-ink: 222 50% 14%;
-    --brand-ink-2: 221 48% 28%;
-    --brand-gold: 42 60% 58%;
+    --popover-foreground: 240 10% 9%;
+    --primary: 243 75% 59%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 6% 15%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 243 75% 97%;
+    --accent-foreground: 243 60% 40%;
+    --destructive: 347 77% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 160 84% 32%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32 95% 42%;
+    --warning-foreground: 0 0% 100%;
+    --border: 240 6% 91%;
+    --input: 240 6% 87%;
+    --ring: 243 75% 59%;
+    --radius: 0.75rem;
+    --sidebar: 240 10% 98%;
+    --chart-1: 243 75% 59%;
+    --chart-2: 160 84% 36%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 347 77% 55%;
+    --chart-5: 199 89% 48%;
+    /* Brand: deep ink for dark bands, a violet glow for accents. */
+    --brand-ink: 243 40% 11%;
+    --brand-ink-2: 243 75% 59%;
+    --brand-gold: 262 83% 66%;
   }
 
   .dark {
@@ -74,12 +76,23 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "tnum" 1, "cv11" 1;
+    font-feature-settings: "cv11" 1, "ss01" 1;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
   }
 }
 
 @layer utilities {
   .num {
     font-variant-numeric: tabular-nums;
+  }
+  /* The accent gradient used for the brand mark and the few hero numbers. */
+  .text-gradient {
+    background-image: linear-gradient(90deg, hsl(243 75% 59%), hsl(262 83% 58%));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }

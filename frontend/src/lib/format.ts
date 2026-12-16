@@ -4,7 +4,14 @@ export function money(v: number | null | undefined, opts: { compact?: boolean; d
   if (v === null || v === undefined || Number.isNaN(v)) return "—";
   const abs = Math.abs(v);
   if (opts.compact && abs >= 10_000) {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(v);
+    // Currency defaults to 2 minimum fraction digits, which made "$125K" print as "$125.0K".
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      notation: "compact",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: Math.min(opts.digits ?? 1, 1),
+    }).format(v);
   }
   const digits = opts.digits ?? (abs > 0 && abs < 1 ? 4 : 2);
   return new Intl.NumberFormat("en-US", {
@@ -281,4 +288,33 @@ export function formatPhone(p: string | null | undefined): string {
   if (!p) return "";
   const m = p.replace(/[^\d+]/g, "").match(/^(?:\+?1)?(\d{3})(\d{3})(\d{4})$/);
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : p;
+}
+
+const KEEP_UPPER = new Set(["EA", "KT", "NSN", "RFQ", "DLA", "US", "USA", "LED", "IR", "AC", "DC", "MIL", "STD", "ID", "OD", "M16", "M4", "M2", "M240", "M249"]);
+
+/**
+ * DLA nomenclature is ALL CAPS, comma-inverted and often cut short ("LIGHT,INFRARED TRANSM"). Show it in sentence-ish
+ * title case with a space after commas ("Light, Infrared Transm"); mixed-case names are left alone.
+ */
+export function prettyItem(name: string | null | undefined): string {
+  if (!name) return "Unnamed item";
+  const t = name.trim().replace(/\s*,\s*/g, ", ").replace(/\s+/g, " ");
+  if (t !== t.toUpperCase()) return t;
+  return t
+    .split(" ")
+    .map((w) => {
+      const bare = w.replace(/[^A-Z0-9]/g, "");
+      if (KEEP_UPPER.has(bare) || /\d/.test(bare)) return w;
+      return w.charAt(0) + w.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+/** "Today", "Tomorrow", "In 5 days", "Past due" with an urgency tone. */
+export function dueChip(days: number | null | undefined): { label: string; tone: "urgent" | "soon" | "normal" } {
+  if (days == null) return { label: "No date", tone: "normal" };
+  if (days < 0) return { label: "Past due", tone: "urgent" };
+  if (days === 0) return { label: "Today", tone: "urgent" };
+  if (days === 1) return { label: "Tomorrow", tone: "urgent" };
+  return { label: `In ${days} days`, tone: days <= 3 ? "soon" : "normal" };
 }

@@ -8,7 +8,7 @@ import { ArrowRight, BadgeDollarSign, Check, Lock, MailCheck, Radar, ShieldCheck
 import { CATEGORY_ICON } from "@/components/categories";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, readCookie, unwrap, type Schemas } from "@/lib/api/client";
-import { CATEGORIES, formatDate, formatSolicitation, money, num, pct, plural } from "@/lib/format";
+import { CATEGORIES, formatDate, formatSolicitation, money, num, pct, plural, prettyItem } from "@/lib/format";
 import { AUTH_PAGES } from "@/lib/flags";
 import { useAuthOptions } from "@/lib/hooks";
 
@@ -259,9 +259,9 @@ function ProductPreview({ line }: { line: TopLine }) {
               <span className="h-1.5 w-1.5 rounded-full bg-success" /> Open on DIBBS now
             </div>
             <div className="mt-1 truncate text-sm font-semibold" title={line.nomenclature ?? ""}>
-              {line.nomenclature ?? "Unnamed item"}
+              {prettyItem(line.nomenclature)}
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+            <div className="mt-0.5 text-xs text-muted-foreground">
               {formatSolicitation(line.solicitation_number)} · Qty {num(line.quantity)} {line.unit_of_issue}
               {line.return_by_date ? ` · due ${formatDate(line.return_by_date)}` : ""}
             </div>

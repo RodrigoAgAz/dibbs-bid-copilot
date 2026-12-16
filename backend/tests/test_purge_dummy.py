@@ -1,7 +1,7 @@
 """A live database keeps real DIBBS data only: the demo seed's and the old demo refresher's rows are purged."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -53,13 +53,17 @@ def _run(db):
     db.add(User(organization_id=other_demo.id, email="owner@bluewater-demo.example.com", password_hash="x"))
     real_contact = SupplierContact(organization_id=real.id, cage_code="1ABC2", company_name="Real Supplier",
                                    email="sales@real.example")
+    seeded = datetime(2026, 11, 1, tzinfo=UTC)  # the seed ran before the clean-up went live
     fake = SupplierContact(organization_id=demo.id, cage_code="ZZD01", company_name="Harbor Armament Supply (demo)",
-                           email="quotes@harbor.example.com")
-    db.add_all([real_contact, fake])
+                           email="quotes@harbor.example.com", created_at=seeded)
+    # Added in the demo workspace after the clean-up went live: real use, never purged.
+    later = SupplierContact(organization_id=demo.id, cage_code="7XYZ9", company_name="Teammate Supplier",
+                            email="buyer@supplier.example.com")
+    db.add_all([real_contact, fake, later])
     db.flush()
     line = db.execute(select(SolicitationLine).limit(1)).scalar_one()
     db.add(QuoteRequest(organization_id=demo.id, solicitation_line_id=line.id, supplier_contact_id=fake.id,
-                        cage_code="ZZD01", reply_token="tok-demo"))
+                        cage_code="ZZD01", reply_token="tok-demo", created_at=seeded))
     db.commit()
 
     removed = purge_dummy_data(db)
@@ -72,8 +76,8 @@ def _run(db):
     # The public demo workspace stays, emptied of made-up suppliers and quotes and renamed.
     demo = db.get(Organization, demo.id)
     assert demo.name == DEMO_VIEWER_ORG and demo.cage_code is None
-    assert _n(db, SupplierContact, SupplierContact.organization_id == demo.id) == 0
-    assert _n(db, QuoteRequest) == 0
+    assert [c.cage_code for c in db.query(SupplierContact).filter(SupplierContact.organization_id == demo.id)] == ["7XYZ9"]
+    assert _n(db, QuoteRequest) == 0  # the seed's request (and anything on synthetic lines) is gone
     assert db.get(Organization, other_demo.id) is None
     assert _n(db, User, User.email == "owner@bluewater-demo.example.com") == 0
     # Real customers are untouched.

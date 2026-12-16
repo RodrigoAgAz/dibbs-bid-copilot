@@ -188,6 +188,7 @@ export default function SettingsPage() {
   };
 
   return (
+    <>
     <WriteGuard>
       <PageHeader
         title="Settings"
@@ -209,6 +210,7 @@ export default function SettingsPage() {
             : ""}
         </p>
       ) : null}
+    </WriteGuard>
       <div className="-mx-4 mb-6 flex items-center gap-1 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0" role="tablist">
         {SETTINGS_TABS.map((t) => (
           <button
@@ -226,6 +228,7 @@ export default function SettingsPage() {
           </button>
         ))}
       </div>
+    <WriteGuard>
       <div className="grid gap-4 lg:grid-cols-2">
         {tab === "sell" && (
         <Card>
@@ -278,7 +281,7 @@ export default function SettingsPage() {
               hint="Never recommend long-shot bids"
             />
             <NumberField
-              label="Provisional cost estimate"
+              label="Assumed supplier cost (no quote yet)"
               value={Math.round(s.provisional_cost_fraction * 100)}
               onChange={(v) => set("provisional_cost_fraction", v / 100)}
               step="1"
@@ -291,7 +294,7 @@ export default function SettingsPage() {
               onChange={(v) => set("pursuit_cost_per_line", v)}
               step="1"
               suffix="$"
-              hint="Research and quoting cost charged in the triage score"
+              hint="What chasing one line costs you in time (research, quote requests). Lines worth less than this sink in the list."
             />
           </CardContent>
         </Card>
@@ -301,7 +304,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Portfolio &amp; risk</CardTitle>
-            <CardDescription>Limits for the whole book. Lines beyond them are held back, not dropped, and the home page says why.</CardDescription>
+            <CardDescription>Limits for the whole book. Lines beyond them are held back, not dropped, and the Bids page says why.</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <NumberField
@@ -336,7 +339,7 @@ export default function SettingsPage() {
               hint="Research, requests and quote entry for one line"
             />
             <NumberField
-              label="Max share on one supplier"
+              label="Most money with any one supplier"
               value={Math.round(s.max_supplier_share * 100)}
               onChange={(v) => set("max_supplier_share", v / 100)}
               step="5"
@@ -359,14 +362,14 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Cost inputs</CardTitle>
-            <CardDescription>landed = supplier price + freight + packaging + inspection + first article + financing + overhead</CardDescription>
+            <CardDescription>Your real cost per part is the supplier&apos;s price plus these. We use them on every line.</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <NumberField label="Overhead" value={Math.round(s.default_overhead_pct * 1000) / 10} onChange={(v) => set("default_overhead_pct", v / 100)} step="0.5" suffix="% of supplier price" />
             <NumberField label="Packaging per line" value={s.packaging_cost_per_line} onChange={(v) => set("packaging_cost_per_line", v)} suffix="$" />
             <NumberField label="Default freight per line" value={s.default_freight_per_line} onChange={(v) => set("default_freight_per_line", v)} suffix="$" hint="When the quote has no freight" />
             <NumberField label="Inspection allowance per line" value={s.inspection_allowance_per_line} onChange={(v) => set("inspection_allowance_per_line", v)} suffix="$" />
-            <NumberField label="Origin inspection extra" value={s.origin_inspection_allowance_per_line} onChange={(v) => set("origin_inspection_allowance_per_line", v)} suffix="$" />
+            <NumberField label="Extra when DLA inspects at origin" value={s.origin_inspection_allowance_per_line} onChange={(v) => set("origin_inspection_allowance_per_line", v)} suffix="$" hint="Per line, added when the RFQ says inspection at origin" />
             <NumberField label="First article allowance" value={s.first_article_allowance_per_line} onChange={(v) => set("first_article_allowance_per_line", v)} suffix="$ per line" />
             <NumberField label="Payment terms" value={s.payment_terms_days} onChange={(v) => set("payment_terms_days", Math.round(v))} step="1" suffix="days" />
             <NumberField
@@ -447,6 +450,7 @@ export default function SettingsPage() {
         {tab === "team" && <Team />}
       </div>
     </WriteGuard>
+    </>
   );
 }
 

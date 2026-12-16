@@ -46,7 +46,8 @@ export function splitNoBid(lines: DashboardLine[]): { bid: DashboardLine[]; noBi
 
 export type SortKey = "best" | "expected_profit" | "due" | "line_value" | "p_win";
 
-const lineValue = (l: DashboardLine): number => (l.predicted_median ?? 0) * l.quantity;
+// The order at the suggested bid (what the user sees), else at the predicted price.
+const lineValue = (l: DashboardLine): number => (l.recommended_bid ?? l.predicted_median ?? 0) * l.quantity;
 
 export function sortLines(lines: DashboardLine[], key: SortKey): DashboardLine[] {
   if (key === "best") {

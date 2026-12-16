@@ -79,6 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mt-auto space-y-3">
           <Link
             href="/how-it-works"
+            aria-current={pathname.startsWith("/how-it-works") ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               pathname.startsWith("/how-it-works") ? "bg-card text-foreground shadow-card ring-1 ring-border" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
@@ -123,9 +124,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <NavLink key={item.href} item={item} pathname={pathname} compact />
             ))}
           </nav>
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={logout} aria-label="Log out">
-            <LogOut />
-          </Button>
+          <div className="ml-auto flex items-center gap-1">
+            {demo && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">Demo</span>}
+            <Link href="/how-it-works" aria-label="How it works" title="How it works" className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <CirclePlay className="h-[18px] w-[18px]" />
+            </Link>
+            <Button variant="ghost" size="sm" onClick={logout} aria-label="Log out">
+              <LogOut />
+            </Button>
+          </div>
         </div>
       </header>
 

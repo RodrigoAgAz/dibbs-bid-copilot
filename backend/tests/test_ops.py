@@ -207,6 +207,23 @@ def test_public_demo_signs_in_a_read_only_viewer(client, db, settings):
     assert client.post("/api/auth/logout", headers=csrf(client)).status_code == 200
 
 
+def test_public_demo_does_not_see_the_teams_email_addresses(client, db, settings):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import Invitation
+
+    settings(public_demo=True)
+    org = _demo_org(db)
+    db.add(User(organization_id=org.id, email="teammate@university.example.edu", password_hash="x", role=UserRole.owner))
+    db.add(Invitation(organization_id=org.id, email="friend@mail.example.com", role=UserRole.owner, token_hash="x" * 64,
+                      expires_at=datetime.now(UTC) + timedelta(days=2)))
+    db.commit()
+    assert client.post("/api/auth/demo").status_code == 200
+    assert client.get("/api/org/invitations").json() == []
+    emails = [m["email"] for m in client.get("/api/org/members").json()]
+    assert "teammate@university.example.edu" not in emails and DEMO_VIEWER_EMAIL in emails
+
+
 def test_public_demo_without_a_seeded_demo_org_is_unavailable(client, settings):
     settings(public_demo=True)
     assert client.post("/api/auth/demo").status_code == 503

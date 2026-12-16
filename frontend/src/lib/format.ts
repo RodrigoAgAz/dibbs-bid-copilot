@@ -296,7 +296,9 @@ const KEEP_UPPER = new Set(["EA", "KT", "NSN", "RFQ", "DLA", "US", "USA", "LED",
  * DLA nomenclature is ALL CAPS, comma-inverted and often cut short ("LIGHT,INFRARED TRANSM"). Show it in sentence-ish
  * title case with a space after commas ("Light, Infrared Transm"); mixed-case names are left alone.
  */
-export function prettyItem(name: string | null | undefined): string {
+export function prettyItem(name: string | null | undefined, nsn?: string | null): string {
+  // The daily index sometimes names a line after a clause ("CONTRACTOR FIRST ARTIC"), not the part.
+  if (nsn && (!name || /FIRST ARTIC|LOT TEST/i.test(name))) return `Part ${formatNsn(nsn)}`;
   if (!name) return "Unnamed item";
   const t = name.trim().replace(/\s*,\s*/g, ", ").replace(/\s+/g, " ");
   if (t !== t.toUpperCase()) return t;

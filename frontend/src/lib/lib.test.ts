@@ -1,7 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { buildWaterfall, bestPoint, historyPoints, niceTicks, quantile, timeAxis } from "./charts";
 import { DEFAULT_FILTERS, filterLines, splitNoBid, statusOf, type DashboardLine } from "./dashboard";
+import { searchKey, skipReasons } from "./opportunities";
 import { countdown, dueChip, featureValue, formatNsn, formatPhone, formatSolicitation, isDemoSolicitation, modelLabel, money, pct, plural, prettyItem, timeAgo } from "./format";
+
+describe("bids page helpers", () => {
+  it("explains skip reasons in plain English", () => {
+    expect(skipReasons("line value $614,484 exceeds the max line value $250,000")).toEqual([
+      "The order is worth about $614,484, above your $250,000 limit per line (Settings)",
+    ]);
+    expect(skipReasons("expected profit $12.50 is below the $25.00 floor; set-aside 8A is not in your eligibility list")).toEqual([
+      "Expected profit of $12.50 is below your $25.00 minimum (Settings)",
+      "Set aside for 8A businesses, which you haven't ticked in Settings",
+    ]);
+    expect(skipReasons("approved-source-only item with no conforming quote for the approved part number")[0]).toMatch(/^Only approved/);
+    expect(skipReasons("something new")).toEqual(["Something new"]);
+    expect(skipReasons(null)).toEqual([]);
+  });
+
+  it("matches searches regardless of dashes, commas and spaces", () => {
+    expect(searchKey("PNTL,STOW-STOP M240").includes(searchKey("stow-stop"))).toBe(true);
+    expect(searchKey("ARM ASSEMBLY,PIVOT").includes(searchKey("Arm Assembly, Pivot"))).toBe(true);
+    expect(searchKey("1005016087572").includes(searchKey("1005-01-608-7572"))).toBe(true);
+  });
+});
 
 describe("format", () => {
   it("turns DLA's all-caps nomenclature into readable names", () => {
@@ -159,9 +181,9 @@ describe("dashboard sorting", () => {
   it("sorts by due date, value and expected profit", async () => {
     const { sortLines } = await import("./dashboard");
     const ls = [
-      line({ line_id: 1, days_left: 5, expected_profit: 10, predicted_median: 1, quantity: 10 }),
-      line({ line_id: 2, days_left: 1, expected_profit: 5, predicted_median: 100, quantity: 10 }),
-      line({ line_id: 3, days_left: 9, expected_profit: 50, predicted_median: 2, quantity: 10 }),
+      line({ line_id: 1, recommended_bid: null, days_left: 5, expected_profit: 10, predicted_median: 1, quantity: 10 }),
+      line({ line_id: 2, recommended_bid: null, days_left: 1, expected_profit: 5, predicted_median: 100, quantity: 10 }),
+      line({ line_id: 3, recommended_bid: null, days_left: 9, expected_profit: 50, predicted_median: 2, quantity: 10 }),
     ];
     expect(sortLines(ls, "expected_profit").map((l) => l.line_id)).toEqual([3, 1, 2]);
     expect(sortLines(ls, "due").map((l) => l.line_id)).toEqual([2, 1, 3]);
@@ -171,12 +193,12 @@ describe("dashboard sorting", () => {
   it("ranks quoted lines by rank score, then unquoted lines by triage score, then by value", async () => {
     const { sortLines } = await import("./dashboard");
     const ls = [
-      line({ line_id: 1, rank_score: 30, predicted_median: 1, quantity: 10 }),
-      line({ line_id: 2, rank_score: null, triage_score: 12, predicted_median: 5, quantity: 10 }),
-      line({ line_id: 3, rank_score: 90, predicted_median: 1, quantity: 10 }),
-      line({ line_id: 4, rank_score: null, triage_score: null, predicted_median: 50, quantity: 10 }),
-      line({ line_id: 5, rank_score: null, triage_score: 40, predicted_median: 1, quantity: 1 }),
-      line({ line_id: 6, rank_score: null, triage_score: null, predicted_median: 500, quantity: 10 }),
+      line({ line_id: 1, recommended_bid: null, rank_score: 30, predicted_median: 1, quantity: 10 }),
+      line({ line_id: 2, recommended_bid: null, rank_score: null, triage_score: 12, predicted_median: 5, quantity: 10 }),
+      line({ line_id: 3, recommended_bid: null, rank_score: 90, predicted_median: 1, quantity: 10 }),
+      line({ line_id: 4, recommended_bid: null, rank_score: null, triage_score: null, predicted_median: 50, quantity: 10 }),
+      line({ line_id: 5, recommended_bid: null, rank_score: null, triage_score: 40, predicted_median: 1, quantity: 1 }),
+      line({ line_id: 6, recommended_bid: null, rank_score: null, triage_score: null, predicted_median: 500, quantity: 10 }),
     ];
     expect(sortLines(ls, "best").map((l) => l.line_id)).toEqual([3, 1, 5, 2, 6, 4]);
   });

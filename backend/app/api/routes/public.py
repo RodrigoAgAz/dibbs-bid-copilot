@@ -18,6 +18,7 @@ from app.config import get_settings
 from app.core.timeutil import today_et
 from app.db import get_db
 from app.models import Organization, OrgSettings, Recommendation, Solicitation, SolicitationLine
+from app.pipelines.names import is_placeholder_name
 from app.services.accounts import DEMO_VIEWER_ORG
 from app.services.biddable import not_awarded
 
@@ -69,7 +70,8 @@ def top_lines(db: Session = Depends(get_db)) -> list[TopLine]:
             ~Solicitation.solicitation_number.startswith("SPEZZ"),
         )
     ).all()
-    good = [r for r in rows if (r[0].explanation or {}).get("confidence") == "high"]
+    # High-confidence lines with a real part name (not a clause title like "CONTRACTOR FIRST ARTIC").
+    good = [r for r in rows if (r[0].explanation or {}).get("confidence") == "high" and not is_placeholder_name(r[1].nomenclature)]
     good.sort(key=lambda r: -(((r[0].explanation or {}).get("rank_score") or (r[0].explanation or {}).get("provisional_rank")) or 0))
     out = []
     for rec, ln, sol in good[:3]:

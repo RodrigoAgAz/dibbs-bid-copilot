@@ -80,7 +80,7 @@ export default function LandingPage() {
     const { error } = await api.POST("/api/auth/demo");
     setBusy(false);
     if (error) return setError(errorMessage(error));
-    router.replace("/dashboard");
+    router.push("/dashboard");
     router.refresh();
   }
 
@@ -259,7 +259,7 @@ function ProductPreview({ line }: { line: TopLine }) {
               <span className="h-1.5 w-1.5 rounded-full bg-success" /> Open on DIBBS now
             </div>
             <div className="mt-1 truncate text-sm font-semibold" title={line.nomenclature ?? ""}>
-              {prettyItem(line.nomenclature)}
+              {prettyItem(line.nomenclature, line.nsn)}
             </div>
             <div className="mt-0.5 text-xs text-muted-foreground">
               {formatSolicitation(line.solicitation_number)} · Qty {num(line.quantity)} {line.unit_of_issue}

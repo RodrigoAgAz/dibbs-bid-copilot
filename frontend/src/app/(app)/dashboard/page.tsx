@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, ChevronRight, Download, Search } from "lucide-react";
 import { ErrorState, Loading } from "@/components/common";
@@ -11,17 +11,18 @@ import { OnboardingChecklist } from "@/components/onboarding";
 import { Button } from "@/components/ui/button";
 import { Tip } from "@/components/ui/misc";
 import { NativeSelect } from "@/components/ui/overlay";
+import { useMe } from "@/lib/hooks";
 import { api, unwrap } from "@/lib/api/client";
 import { downloadCsv, linesToCsv } from "@/lib/csv";
 import { sortLines, statusOf, type DashboardLine, type SortKey } from "@/lib/dashboard";
 import { CATEGORIES, dueChip, fscLabel, formatNsn, money, num, pct, plural, prettyItem, timeAgo } from "@/lib/format";
-import { laneLines } from "@/lib/opportunities";
+import { laneLines, searchKey, skipReasons } from "@/lib/opportunities";
 import { cn } from "@/lib/utils";
 
 type TabKey = "best" | "closing" | "ready" | "quote" | "review" | "new" | "skip";
 
 const TABS: { key: TabKey; label: string; hint: string; hideWhenEmpty?: boolean }[] = [
-  { key: "best", label: "Best bets", hint: "Lines worth bidding, best first: the most expected profit on prices we know well." },
+  { key: "best", label: "Best bets", hint: "Lines worth bidding, ranked by how much each is worth pursuing: profit, how well we know the price, and the odds of sourcing it in time." },
   { key: "closing", label: "Closing soon", hint: "Worth bidding and due within 3 days." },
   { key: "ready", label: "Ready to bid", hint: "A supplier has quoted, so the bid is priced against your real cost.", hideWhenEmpty: true },
   { key: "review", label: "Replies to check", hint: "Supplier replies we couldn't read with confidence. Check them so the quote counts.", hideWhenEmpty: true },
@@ -103,11 +104,14 @@ function Profit({ l }: { l: DashboardLine }) {
 }
 
 function QuotePill({ l }: { l: DashboardLine }) {
+  const { data: me } = useMe();
   const s = statusOf(l);
   if (s === "not_started") return null;
+  // Without an email provider nothing leaves the app, so a "sent" request is really only drafted.
+  const delivered = me?.email_delivery !== false;
   const map = {
     drafts: ["Quote drafted", "bg-muted text-muted-foreground"],
-    sent: ["Awaiting quote", "bg-accent text-accent-foreground"],
+    sent: delivered ? ["Awaiting quote", "bg-accent text-accent-foreground"] : ["Quote request not sent", "bg-muted text-muted-foreground"],
     quoted: ["Supplier quoted", "bg-success/10 text-success"],
     needs_review: ["Reply to check", "bg-warning/12 text-warning"],
   } as const;
@@ -120,7 +124,7 @@ function ItemCell({ l }: { l: DashboardLine }) {
     <div className="min-w-0">
       <div className="flex items-center gap-2">
         <span className="truncate font-medium text-foreground" title={l.nomenclature ?? ""}>
-          {prettyItem(l.nomenclature)}
+          {prettyItem(l.nomenclature, l.nsn)}
         </span>
         <QuotePill l={l} />
       </div>
@@ -161,8 +165,16 @@ function LinesTable({ lines, skip }: { lines: DashboardLine[]; skip?: boolean })
             ) : (
               <>
                 <th className="px-3 py-3 text-right font-medium">Suggested bid</th>
-                <th className="px-3 py-3 text-left font-medium">Chance to win</th>
-                <th className="px-3 py-3 text-right font-medium">Est. profit</th>
+                <th className="px-3 py-3 text-left font-medium">
+                  <Tip content="How often a bid at the suggested price would win, judged from what DLA paid for this part before.">
+                    <span className="cursor-help border-b border-dashed border-muted-foreground/40">Chance to win</span>
+                  </Tip>
+                </th>
+                <th className="px-3 py-3 text-right font-medium">
+                  <Tip content="Chance to win × your margin × quantity. With ~ it's an estimate: no supplier has quoted yet, so your cost is assumed.">
+                    <span className="cursor-help border-b border-dashed border-muted-foreground/40">Est. profit</span>
+                  </Tip>
+                </th>
               </>
             )}
             <th />
@@ -173,7 +185,7 @@ function LinesTable({ lines, skip }: { lines: DashboardLine[]; skip?: boolean })
             <tr
               key={l.line_id}
               className="group cursor-pointer border-b border-border/70 transition-colors last:border-0 hover:bg-accent/50"
-              onClick={() => router.push(`/rfq/${l.solicitation_number}`)}
+              onClick={(e) => (e.metaKey || e.ctrlKey ? window.open(`/rfq/${l.solicitation_number}`, "_blank") : router.push(`/rfq/${l.solicitation_number}`))}
               data-testid="rfq-row"
               data-sn={l.solicitation_number}
             >
@@ -189,8 +201,8 @@ function LinesTable({ lines, skip }: { lines: DashboardLine[]; skip?: boolean })
                 {num(l.quantity)} <span className="text-xs">{l.unit_of_issue}</span>
               </td>
               {skip ? (
-                <td className="truncate px-3 py-3.5 text-muted-foreground" title={l.no_bid_reason ?? ""}>
-                  {l.no_bid_reason}
+                <td className="px-3 py-3.5 text-muted-foreground">
+                  <span className="line-clamp-2">{skipReasons(l.no_bid_reason).join(". ")}</span>
                 </td>
               ) : (
                 <>
@@ -223,19 +235,33 @@ function LineCards({ lines, skip }: { lines: DashboardLine[]; skip?: boolean }) 
       {lines.map((l) => (
         <li key={l.line_id}>
           <Link href={`/rfq/${l.solicitation_number}`} className="block rounded-xl border bg-card p-4 shadow-card">
-            <div className="flex items-start justify-between gap-3">
-              <ItemCell l={l} />
+            <div className="flex items-center justify-between gap-3">
               <Due days={l.days_left} />
+              <span className="num text-xs text-muted-foreground">
+                {num(l.quantity)} {l.unit_of_issue}
+              </span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="font-medium">{prettyItem(l.nomenclature, l.nsn)}</span>
+              <QuotePill l={l} />
+            </div>
+            <div className="mt-0.5 text-xs text-muted-foreground">
+              NSN {formatNsn(l.nsn)} · {l.solicitation_number}
             </div>
             {skip ? (
-              <p className="mt-2 text-sm text-muted-foreground">{l.no_bid_reason}</p>
+              <p className="mt-2 text-sm text-muted-foreground">{skipReasons(l.no_bid_reason).join(". ")}</p>
             ) : (
               <div className="mt-3 flex items-end justify-between gap-3">
                 <div>
                   <div className="text-xs text-muted-foreground">Suggested bid</div>
                   <div className="num text-lg font-semibold">{l.recommended_bid != null ? money(l.recommended_bid) : "Quote first"}</div>
                 </div>
-                <Chance l={l} />
+                <div className="text-right">
+                  <Chance l={l} />
+                  <div className="mt-1 text-xs">
+                    Est. profit <Profit l={l} />
+                  </div>
+                </div>
               </div>
             )}
           </Link>
@@ -261,12 +287,45 @@ function Bids() {
   const q = useQuery({ queryKey: ["dashboard"], queryFn: async () => unwrap(await api.GET("/api/dashboard")) });
   const lines = useMemo(() => q.data?.lines ?? [], [q.data]);
 
-  const tabFromUrl = params.get("tab") as TabKey | null;
-  const [tab, setTab] = useState<TabKey>(TABS.some((t) => t.key === tabFromUrl) ? (tabFromUrl as TabKey) : "best");
-  const [fsc, setFsc] = useState<string>(params.get("fsc") ?? "");
-  const [search, setSearch] = useState(params.get("q") ?? "");
-  const [sort, setSort] = useState<SortKey>(tab === "closing" ? "due" : "best");
+  // Tab, sort, category and search live in the URL, so the sidebar link resets them and Back restores them.
+  const tabParam = params.get("tab");
+  const tab: TabKey = TABS.some((t) => t.key === tabParam) ? (tabParam as TabKey) : "best";
+  const sortParam = params.get("sort");
+  const sortOptions = tab === "skip" ? SORTS.filter((o) => o.key !== "p_win" && o.key !== "expected_profit") : SORTS;
+  const sort: SortKey = sortOptions.some((o) => o.key === sortParam) ? (sortParam as SortKey) : tab === "closing" ? "due" : "best";
+  const fscParam = params.get("fsc") ?? "";
+  const qParam = params.get("q") ?? "";
+  const [search, setSearch] = useState(qParam);
+  const written = useRef(qParam);
   const [shown, setShown] = useState(PAGE);
+
+  function setParams(next: Record<string, string | null>) {
+    const u = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(next)) {
+      if (v) u.set(k, v);
+      else u.delete(k);
+    }
+    router.replace(`/dashboard${u.toString() ? `?${u}` : ""}`, { scroll: false });
+  }
+  // The URL changed from outside (sidebar link, Back): take its search text.
+  useEffect(() => {
+    if (qParam !== written.current) {
+      written.current = qParam;
+      setSearch(qParam);
+    }
+  }, [qParam]);
+  // Typing: write the search to the URL once the user pauses.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (search !== written.current) {
+        written.current = search;
+        setParams({ q: search.trim() || null });
+      }
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+  useEffect(() => setShown(PAGE), [tab, fscParam, search, sort]);
 
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, tabLines(lines, t.key).length])) as Record<TabKey, number>, [lines]);
   const fscs = useMemo(() => {
@@ -278,29 +337,26 @@ function Bids() {
       .map((f) => ({ fsc: f, label: fscLabel(f) }));
     return [...known, ...other];
   }, [lines]);
+  // A category with no open lines (an old link) falls back to all categories instead of an empty list.
+  const fsc = fscs.some((c) => c.fsc === fscParam) ? fscParam : "";
 
   const visible = useMemo(() => {
-    const t = search.trim().toLowerCase().replace(/-/g, "");
+    const t = searchKey(search);
     const inTab = tabLines(lines, tab).filter(
-      (l) => (!fsc || l.fsc === fsc) && (!t || `${l.solicitation_number} ${l.nsn} ${l.nomenclature ?? ""}`.toLowerCase().includes(t)),
+      (l) => (!fsc || l.fsc === fsc) && (!t || searchKey(`${l.solicitation_number} ${l.nsn} ${l.nomenclature ?? ""}`).includes(t)),
     );
     // Lanes come pre-ordered by urgency; "best match" keeps that order, any other sort re-orders.
     return tab === "best" || sort !== "best" ? sortLines(inTab, sort) : inTab;
   }, [lines, tab, fsc, search, sort]);
 
   function pickTab(k: TabKey) {
-    setTab(k);
-    setShown(PAGE);
-    if (k === "closing") setSort("due");
-    const u = new URLSearchParams(params.toString());
-    if (k === "best") u.delete("tab");
-    else u.set("tab", k);
-    router.replace(`/dashboard${u.toString() ? `?${u}` : ""}`, { scroll: false });
+    setParams({ tab: k === "best" ? null : k, sort: null });
   }
 
   const s = q.data?.summary;
   const best = tabLines(lines, "best");
   const profit = best.reduce((t, l) => t + (l.expected_profit ?? 0), 0);
+  const estimated = best.some((l) => l.flags.provisional);
   const active = TABS.find((t) => t.key === tab)!;
 
   return (
@@ -340,11 +396,11 @@ function Bids() {
               value={num(counts.best)}
               hint={s ? `of ${plural(s.lines, "open line")} · DIBBS updated ${timeAgo(s.last_ingest_at ?? null)}` : undefined}
             />
-            <Summary label="Due in 3 days" value={num(counts.closing)} hint="Bid these first" />
+            <Summary label="Worth bidding, due in 3 days" value={num(counts.closing)} hint="Bid these first" />
             <Summary
-              label="Expected profit"
-              value={<span className="text-gradient">{money(profit, { compact: true, digits: 0 })}</span>}
-              hint="Chance to win × margin, if you bid every line worth bidding"
+              label={estimated ? "Expected profit (estimate)" : "Expected profit"}
+              value={<span className="text-gradient">{estimated ? "~" : ""}{money(profit, { compact: true, digits: 0 })}</span>}
+              hint={estimated ? "Chance to win × margin on every line worth bidding. Costs are assumed until suppliers quote." : "Chance to win × margin, if you bid every line worth bidding"}
             />
           </section>
 
@@ -383,12 +439,12 @@ function Bids() {
                 className="h-9 w-full rounded-lg border bg-card pl-9 pr-3 text-sm shadow-card outline-none placeholder:text-muted-foreground/80 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15"
                 placeholder="Search item, NSN or solicitation"
                 value={search}
-                onChange={(e) => (setSearch(e.target.value), setShown(PAGE))}
+                onChange={(e) => setSearch(e.target.value)}
                 aria-label="Search"
                 data-testid="quick-find"
               />
             </div>
-            <NativeSelect aria-label="Category" value={fsc} onChange={(e) => (setFsc(e.target.value), setShown(PAGE))} data-testid="category">
+            <NativeSelect aria-label="Category" value={fsc} onChange={(e) => setParams({ fsc: e.target.value || null })} data-testid="category">
               <option value="">All categories</option>
               {fscs.map((c) => (
                 <option key={c.fsc} value={c.fsc}>
@@ -396,8 +452,8 @@ function Bids() {
                 </option>
               ))}
             </NativeSelect>
-            <NativeSelect aria-label="Sort" className="sm:ml-auto" value={sort} onChange={(e) => (setSort(e.target.value as SortKey), setShown(PAGE))}>
-              {SORTS.map((o) => (
+            <NativeSelect aria-label="Sort" className="sm:ml-auto" value={sort} onChange={(e) => setParams({ sort: e.target.value === "best" ? null : e.target.value })}>
+              {sortOptions.map((o) => (
                 <option key={o.key} value={o.key}>
                   Sort: {o.label}
                 </option>

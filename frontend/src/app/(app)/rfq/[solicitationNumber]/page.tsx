@@ -55,7 +55,7 @@ function Header({ sol }: { sol: Sol }) {
             {demo && <Badge variant="warning">Demo solicitation</Badge>}
           </div>
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight">
-            {only ? prettyItem(only.nomenclature) : `Solicitation ${formatSolicitation(sol.solicitation_number)}`}
+            {only ? prettyItem(only.nomenclature, only.nsn) : `Solicitation ${formatSolicitation(sol.solicitation_number)}`}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {formatSolicitation(sol.solicitation_number)}
@@ -973,7 +973,7 @@ function LineSection({ line, sol, voiceEnabled, demo, multi }: { line: Line; sol
       {multi && (
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-8">
           <h2 className="text-xl font-semibold tracking-tight">
-            Line {line.line_no}: {prettyItem(line.nomenclature)}
+            Line {line.line_no}: {prettyItem(line.nomenclature, line.nsn)}
           </h2>
           <span className="text-sm text-muted-foreground">
             NSN {formatNsn(line.nsn)} · {num(line.quantity)} {line.unit_of_issue}
@@ -1162,7 +1162,7 @@ function LinesSummary({ sol }: { sol: Sol }) {
                     </a>
                   </TD>
                   <TD className="max-w-[260px] truncate" title={l.nomenclature ?? ""}>
-                    {prettyItem(l.nomenclature)}
+                    {prettyItem(l.nomenclature, l.nsn)}
                     <div className="text-xs text-muted-foreground">{formatNsn(l.nsn)}</div>
                   </TD>
                   <TD className="num text-right">

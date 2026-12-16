@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Empty, ErrorState, Loading, PageHeader, WriteGuard } from "@/components/common";
 import { formatPhone } from "@/lib/format";
-import { useReadOnly } from "@/lib/hooks";
+import { useMe, useReadOnly } from "@/lib/hooks";
 import { Field, FormError } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -92,13 +92,20 @@ function SupplierForm({ initial, onDone }: { initial?: Supplier; onDone: () => v
 
 export default function SuppliersPage() {
   const qc = useQueryClient();
+  const [typed, setTyped] = useState("");
   const [search, setSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setSearch(typed.trim()), 300);
+    return () => clearTimeout(t);
+  }, [typed]);
   const readOnly = useReadOnly();
+  const { data: me } = useMe();
   const [editing, setEditing] = useState<Supplier | null>(null);
   const [adding, setAdding] = useState(false);
   const q = useQuery({
     queryKey: ["suppliers", search],
     queryFn: async () => unwrap(await api.GET("/api/suppliers", { params: { query: search ? { q: search } : {} } })),
+    placeholderData: (prev) => prev,
   });
   const del = useMutation({
     mutationFn: async (id: number) => unwrap(await api.DELETE("/api/suppliers/{supplier_id}", { params: { path: { supplier_id: id } } })),
@@ -117,9 +124,9 @@ export default function SuppliersPage() {
           </WriteGuard>
         }
       />
-      <div className="relative mb-3 w-72">
-        <Search className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
-        <Input className="h-8 pl-7 text-xs" placeholder="Search CAGE, company, contact…" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="relative mb-4 w-80 max-w-full">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input className="pl-8" placeholder="Search CAGE, company, contact…" value={typed} onChange={(e) => setTyped(e.target.value)} />
       </div>
       {q.isLoading ? (
         <Loading />
@@ -130,7 +137,7 @@ export default function SuppliersPage() {
       ) : !q.data?.length ? (
         <Empty title="No suppliers yet">Add the distributors and manufacturers you buy from. Approved sources and past awardees show up on each RFQ automatically.</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-lg border bg-card shadow-sm">
+        <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
           <Table>
             <THead>
               <tr>
@@ -158,7 +165,13 @@ export default function SuppliersPage() {
                     {s.phone && s.phone_type !== "unknown" && <span className="text-muted-foreground">({s.phone_type})</span>}
                   </TD>
                   <TD>
-                    {s.phone_type === "landline" || s.call_consent ? <Badge variant="success">Allowed</Badge> : <Badge variant="outline">No</Badge>}
+                    {!me?.voice_globally_enabled ? (
+                      <Badge variant="outline">Off</Badge>
+                    ) : s.phone_type === "landline" || s.call_consent ? (
+                      <Badge variant="success">Allowed</Badge>
+                    ) : (
+                      <Badge variant="outline">No</Badge>
+                    )}
                   </TD>
                   <TD className="text-[12px]">{s.fsc_tags.join(", ") || "—"}</TD>
                   <TD className="whitespace-nowrap text-right">

@@ -177,7 +177,12 @@ export default function HistoryPage() {
       {q.isLoading ? (
         <Loading />
       ) : q.error ? (
-        <ErrorState error={q.error} />
+        <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm">
+          <b>Your results couldn&apos;t load.</b> This is on our side, not yours.{" "}
+          <button className="font-medium text-primary hover:underline" onClick={() => q.refetch()}>
+            Try again
+          </button>
+        </div>
       ) : !q.data?.rows.length ? (
         <Empty title="Nothing to show yet">Lines appear here after their due date, or as soon as you record what you bid.</Empty>
       ) : (
@@ -235,7 +240,7 @@ export default function HistoryPage() {
                     <TR key={r.line_id}>
                       <TD className="max-w-[320px] pl-5">
                         <Link className="block truncate font-medium hover:text-primary" href={`/rfq/${r.solicitation_number}`} title={r.nomenclature ?? ""}>
-                          {prettyItem(r.nomenclature)}
+                          {prettyItem(r.nomenclature, r.nsn)}
                         </Link>
                         <div className="truncate text-xs text-muted-foreground">
                           NSN {formatNsn(r.nsn)} · {num(r.quantity)} units · {r.solicitation_number}

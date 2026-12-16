@@ -12,7 +12,7 @@ from app.connectors.parsers.dibbs_files import ApprovedSourceRow, BqRow, IndexLi
 from app.connectors.parsers.dibbs_html import RecordPage
 from app.connectors.parsers.dibbs_pdf import HistoryRow, RfqPdf
 from app.models import ApprovedSource, AwardHistory, NsnItem, Solicitation, SolicitationLine
-from app.pipelines.names import better_name, is_placeholder_name
+from app.pipelines.names import better_name, contract_base, is_placeholder_name
 
 # Acquisition Method Suffix Codes that restrict a buy to approved sources (DoD AMSC definitions:
 # B restricted/data not available, C engineering source approval, D data not physically available,
@@ -226,15 +226,16 @@ def upsert_awards(db: Session, rows: list[dict]) -> int:
     if not rows:
         return 0
     nsns = {r["nsn"] for r in rows}
+    # A contract and its modifications ("...P00001") are one award: key on the base contract number.
     existing: dict[tuple, AwardHistory] = {
-        (a.nsn, a.contract_number, a.award_date, float(a.quantity)): a
+        (a.nsn, contract_base(a.contract_number), a.award_date, float(a.quantity)): a
         for a in db.execute(select(AwardHistory).where(AwardHistory.nsn.in_(nsns))).scalars()
     }
     n = 0
     for r in rows:
         if not r.get("unit_price") or r["unit_price"] <= 0 or not r.get("quantity"):
             continue
-        key = (r["nsn"], r["contract_number"], r["award_date"], float(r["quantity"]))
+        key = (r["nsn"], contract_base(r["contract_number"]), r["award_date"], float(r["quantity"]))
         a = existing.get(key)
         if a is not None:
             if r.get("solicitation_number") and not a.solicitation_number:

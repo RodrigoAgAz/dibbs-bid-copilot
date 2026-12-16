@@ -69,8 +69,8 @@ export function priceStory(allAwards: Award[], quantity: number, today: Date = n
   }
   if (!awards.length) {
     return [
-      "No past awards on file for this NSN, so the price is estimated from similar items in the same supply class.",
-      "Treat the range as a rough guide and get a supplier quote before bidding.",
+      "DLA has no award on file for this exact part, so there is no price history to go on.",
+      "Get a supplier quote before bidding: your cost then sets the bid.",
     ];
   }
   const sorted = [...awards].sort(byDate);

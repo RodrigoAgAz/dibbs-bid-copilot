@@ -9,6 +9,12 @@ import re
 _PLACEHOLDER = re.compile(r"FIRST ARTIC|LOT TEST", re.I)
 
 
+def contract_base(contract: str | None) -> str:
+    """"SPE7L127P0942P00001" (a modification) -> "SPE7L127P0942": a modification is the same award, not a new one."""
+    c = (contract or "").strip().upper()
+    return c[:13] if len(c) == 19 and c[13] == "P" and c[14:].isdigit() else c
+
+
 def is_placeholder_name(name: str | None) -> bool:
     return bool(name and _PLACEHOLDER.search(name))
 

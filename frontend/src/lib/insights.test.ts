@@ -45,7 +45,7 @@ describe("insights", () => {
   });
 
   it("says so when there is no history", () => {
-    expect(priceStory([], 10)[0]).toContain("No past awards on file");
+    expect(priceStory([], 10)[0]).toContain("no award on file for this exact part");
   });
 
   it("uses only verified prices and never doubles the period", () => {

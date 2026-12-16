@@ -54,3 +54,19 @@ def test_repair_renames_from_known_items_and_refetches_the_rest(db):
     assert unknown.details_fetched_at is None and unknown.raw_json["names_refetch"] is True
     # Idempotent: the re-fetch is asked for once.
     assert repair_placeholder_names(db) == {}
+
+
+def test_a_contract_modification_is_the_same_award(db):
+    from datetime import date
+
+    from app.models import AwardHistory
+    from app.pipelines.names import contract_base
+    from app.pipelines.upserts import upsert_awards
+
+    assert contract_base("SPE7L127P0942P00001") == "SPE7L127P0942"
+    assert contract_base("SPE7L127P0942") == "SPE7L127P0942"
+    row = {"nsn": "1005015228133", "award_date": date(2026, 10, 27), "contract_number": "SPE7L127P0942",
+           "awardee_cage": "1ABC2", "quantity": 27, "unit_price": 2615.0, "total_value": 70605.0, "source": "award_pdf"}
+    assert upsert_awards(db, [row]) == 1
+    assert upsert_awards(db, [{**row, "contract_number": "SPE7L127P0942P00001", "source": "rfq_pdf_history"}]) == 0
+    assert db.query(AwardHistory).count() == 1

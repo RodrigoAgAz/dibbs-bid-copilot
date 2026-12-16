@@ -1,8 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { buildWaterfall, bestPoint, historyPoints, niceTicks, quantile, timeAxis } from "./charts";
+import { buildWaterfall, bestPoint, explorerCurve, historyPoints, niceTicks, quantile, timeAxis } from "./charts";
 import { DEFAULT_FILTERS, filterLines, splitNoBid, statusOf, type DashboardLine } from "./dashboard";
 import { searchKey, skipReasons } from "./opportunities";
 import { countdown, dueChip, featureValue, formatNsn, formatPhone, formatSolicitation, isDemoSolicitation, modelLabel, money, pct, plural, prettyItem, timeAgo } from "./format";
+
+describe("bid slider curve", () => {
+  const curve = [
+    { bid: 10, p_win: 0.95, expected_profit: 1 },
+    { bid: 20, p_win: 0.6, expected_profit: 5 },
+    { bid: 40, p_win: 0.2, expected_profit: 6 },
+    { bid: 100, p_win: 0.01, expected_profit: 1 },
+  ];
+  it("starts exactly on the suggested bid and never passes DLA's cap", () => {
+    const { points, start } = explorerCurve(curve, { bid: 21.37, p_win: 0.58, expected_profit: 5.2 }, 30);
+    expect(points[start]).toEqual({ bid: 21.37, p_win: 0.58, expected_profit: 5.2 });
+    expect(Math.max(...points.map((p) => p.bid))).toBeCloseTo(30);
+    for (let i = 1; i < points.length; i++) expect(points[i].bid).toBeGreaterThanOrEqual(points[i - 1].bid);
+  });
+  it("stops at 2.5x the suggestion without a cap and steps finely", () => {
+    const { points } = explorerCurve(curve, { bid: 20, p_win: 0.6, expected_profit: 5 });
+    expect(Math.max(...points.map((p) => p.bid))).toBeCloseTo(50);
+    expect(points.length).toBeGreaterThan(150);
+  });
+});
 
 describe("bids page helpers", () => {
   it("explains skip reasons in plain English", () => {

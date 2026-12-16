@@ -64,6 +64,44 @@ export interface Award {
   verified?: boolean;
 }
 
+/**
+ * The bid slider's curve: the model curve cut to sensible bids (never above DLA's automated price cap, at most 2.5x
+ * the suggestion), with the suggested bid as an exact point, interpolated to fine steps so the slider can stop
+ * anywhere near it. Returns the points and the index of the suggested bid.
+ */
+export function explorerCurve(
+  curve: CurvePoint[],
+  suggested: { bid: number; p_win: number; expected_profit: number } | null,
+  cap: number | null = null,
+  steps = 160,
+): { points: CurvePoint[]; start: number } {
+  const sorted = [...curve].sort((a, b) => a.bid - b.bid);
+  if (!sorted.length) return { points: [], start: 0 };
+  let hi = sorted[sorted.length - 1].bid;
+  if (suggested) hi = Math.min(hi, suggested.bid * 2.5);
+  if (cap != null && cap > sorted[0].bid) hi = Math.min(hi, cap);
+  if (suggested) hi = Math.max(hi, suggested.bid);
+  const lo = sorted[0].bid;
+  const at = (b: number): CurvePoint => {
+    const j = sorted.findIndex((c) => c.bid >= b);
+    if (j <= 0) return { ...sorted[Math.max(j, 0)], bid: b };
+    const a = sorted[j - 1];
+    const c = sorted[j];
+    const t = (b - a.bid) / (c.bid - a.bid || 1);
+    return { bid: b, p_win: a.p_win + t * (c.p_win - a.p_win), expected_profit: a.expected_profit + t * (c.expected_profit - a.expected_profit) };
+  };
+  const points: CurvePoint[] = [];
+  for (let k = 0; k <= steps; k++) points.push(at(lo + ((hi - lo) * k) / steps));
+  let start = Math.floor(points.length / 2);
+  if (suggested) {
+    const s = { bid: suggested.bid, p_win: suggested.p_win, expected_profit: suggested.expected_profit };
+    start = points.findIndex((p) => p.bid >= s.bid);
+    if (start < 0) start = points.length;
+    points.splice(start, points[start]?.bid === s.bid ? 1 : 0, s);
+  }
+  return { points, start };
+}
+
 /** Scatter points: x = timestamp, y = price, z = quantity (bubble size). */
 export function historyPoints(awards: Award[]): { x: number; y: number; z: number; cage: string; date: string; verified: boolean }[] {
   return awards

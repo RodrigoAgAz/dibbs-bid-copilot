@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, ChevronDown, Copy, ExternalLink, FileText, RefreshCw } from "lucide-react";
 import { Contributions, HistoryChart, PWinChart, SimpleCurve, WaterfallChart } from "@/components/rfq/charts";
@@ -18,6 +18,8 @@ import { DibbsExportButton } from "@/components/dibbs-export";
 import { MathsSwitch } from "@/components/maths-switch";
 import { useMe, useShowMaths } from "@/lib/hooks";
 import { competitors, priceStory, type Award } from "@/lib/insights";
+import { explorerCurve } from "@/lib/charts";
+import { skipReasons } from "@/lib/opportunities";
 import { REFERENCE_LABELS, dueChip, formatDate, formatDateTime, formatNsn, formatSolicitation, isDemoSolicitation, modelLabel, money, num, pct, plural, prettyItem } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -302,7 +304,7 @@ function TriageBox({ t }: { t: TriageInfo }) {
           Chance one of {plural(t.candidates, "candidate")} ({t.candidates_with_email} with an email) answers in time: <b className="num">{pct(t.p_quote_in_time)}</b>
         </li>
         <li>
-          Winnable by a broker: <b className="num">{pct(t.p_winnable)}</b> <span className="text-muted-foreground">({t.winnable_reason})</span>
+          Resellers&apos; share of past wins: <b className="num">{pct(t.p_winnable)}</b> <span className="text-muted-foreground">({t.winnable_reason})</span>
         </li>
         <li>
           Effort charged: <b className="num">{money(t.pursuit_cost, { digits: 0 })}</b>
@@ -572,6 +574,25 @@ function DecisionCard({ line, sn }: { line: Line; sn: string }) {
         </WriteGuard>
       </div>
 
+      {r.no_bid ? (
+        <div className="p-5 md:p-6">
+          <div className="text-[28px] font-semibold leading-tight tracking-tight">We&apos;d skip this one</div>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {skipReasons(r.no_bid_reason).map((x) => (
+              <li key={x} className="flex gap-2.5">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-destructive" aria-hidden />
+                {x}
+              </li>
+            ))}
+          </ul>
+          {line.prediction?.median != null && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              For reference, we expect this line to award at about <b className="num text-foreground">{money(line.prediction.median)}</b> per{" "}
+              {line.unit_of_issue ?? "unit"}.
+            </p>
+          )}
+        </div>
+      ) : (
       <div className="grid gap-6 p-5 md:grid-cols-[1.2fr_1fr_1.2fr] md:gap-8 md:p-6">
         <div>
           <div className="text-sm text-muted-foreground">{maths ? "Recommended bid" : "Suggested bid"}</div>
@@ -586,33 +607,42 @@ function DecisionCard({ line, sn }: { line: Line; sn: string }) {
         </div>
 
         <div className="flex items-center gap-4">
-          <ChanceRing value={r.p_win_at_recommended} muted={r.no_bid || quoteFirst} />
+          <ChanceRing value={quoteFirst ? null : r.p_win_at_recommended} muted={quoteFirst} />
           <div>
             <div className="text-sm text-muted-foreground">{maths ? "P(win) at this bid" : "Chance to win at this bid"}</div>
-            <div className="mt-1 text-sm font-medium">{inTen(r.p_win_at_recommended)}</div>
+            <div className="mt-1 text-sm font-medium">{quoteFirst ? "Appears once a supplier quotes" : inTen(r.p_win_at_recommended)}</div>
           </div>
         </div>
 
         <div>
-          <div className="text-sm text-muted-foreground">{assumed ? "Profit if you source it in time" : "Expected profit"}</div>
+          <div className="text-sm text-muted-foreground">{assumed ? "Expected profit (estimate)" : "Expected profit"}</div>
           <div
-            className={cn("num mt-1 text-[28px] font-semibold leading-none tracking-tight", r.no_bid ? "text-muted-foreground" : assumed ? "text-foreground" : "text-success")}
+            className={cn(
+              "num mt-1 text-[28px] font-semibold leading-none tracking-tight",
+              quoteFirst || r.expected_profit == null ? "text-muted-foreground" : assumed ? "text-foreground" : "text-success",
+            )}
             data-testid="expected-profit"
           >
-            {money(r.expected_profit, { digits: 0 })}
+            {quoteFirst || r.expected_profit == null ? "—" : `${assumed ? "~" : ""}${money(r.expected_profit, { digits: 0 })}`}
           </div>
           <div className="mt-2 text-sm text-muted-foreground">
-            {r.provisional ? (
-              target != null ? (
-                <>
-                  if a supplier sells it to you for under <b className="num text-foreground">{money(target)}</b> per unit, delivered
-                </>
-              ) : (
-                <>no supplier quote yet, so your cost is estimated</>
-              )
+            {quoteFirst ? (
+              <>appears once a supplier quotes</>
             ) : (
               <>
-                your cost <b className="num text-foreground">{money(r.landed_cost_per_unit)}</b> per unit, from a supplier quote
+                {r.p_win_at_recommended ? (
+                  <>
+                    About <b className="num text-foreground">{money((r.expected_profit ?? 0) / r.p_win_at_recommended, { digits: 0 })}</b> if you win,
+                    times your {pct(r.p_win_at_recommended)} chance.{" "}
+                  </>
+                ) : null}
+                {r.provisional ? (
+                  <>Your cost is assumed until a supplier quotes.</>
+                ) : (
+                  <>
+                    Your cost: <b className="num text-foreground">{money(r.landed_cost_per_unit)}</b> per unit, from a supplier quote.
+                  </>
+                )}
               </>
             )}
           </div>
@@ -621,18 +651,9 @@ function DecisionCard({ line, sn }: { line: Line; sn: string }) {
           ) : null}
         </div>
       </div>
+      )}
 
       <div className="space-y-3 px-5 pb-5 md:px-6">
-        {r.no_bid ? (
-          <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm">
-            <div className="font-semibold text-destructive">Why we&apos;d skip it</div>
-            <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
-              {(r.no_bid_reason ?? "").split("; ").map((x) => (
-                <li key={x}>{x.charAt(0).toUpperCase() + x.slice(1)}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
         {review > 0 && (
           <p className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm" data-testid="review-pending">
             {review === 1 ? "A supplier quote is" : `${review} supplier quotes are`} waiting for you to check them in the Suppliers tab.
@@ -661,8 +682,9 @@ function DecisionCard({ line, sn }: { line: Line; sn: string }) {
           </div>
         ) : r.provisional && !r.no_bid && target != null ? (
           <div className="rounded-xl bg-accent px-4 py-3 text-sm text-accent-foreground" data-testid="target-cost">
-            <b>How this bid was set:</b> no supplier has quoted yet, so we priced it where you are likely to win. Get a supplier quote under{" "}
-            <b className="num">{money(target)}</b> and you keep your margin; once a quote is in, the bid is tuned to your real cost.
+            <b>How this bid was set:</b> no supplier has quoted yet, so your cost is a guess. We price where you are likely to win (at least
+            50%) rather than where the guessed profit is highest. Get a supplier price under <b className="num">{money(target)}</b> per unit,
+            delivered, and you keep your minimum margin. Once a quote is in, the bid is tuned to your real cost.
             {maths && ex.cost_estimate && typeof ex.cost_estimate === "object" ? <CostEstimateNote est={ex.cost_estimate as CostEstimate} /> : null}
           </div>
         ) : null}
@@ -680,14 +702,25 @@ function DecisionCard({ line, sn }: { line: Line; sn: string }) {
 }
 
 /** Drag a bid along the chance-to-win curve and see what it does to the odds and the profit. */
-function BidExplorer({ curve, recommended, unit }: { curve: { bid: number; p_win: number; expected_profit: number }[]; recommended: number | null; unit: string }) {
-  const start = Math.max(
-    0,
-    recommended == null ? Math.floor(curve.length / 2) : curve.reduce((best, c, i) => (Math.abs(c.bid - recommended) < Math.abs(curve[best].bid - recommended) ? i : best), 0),
-  );
+function BidExplorer({
+  curve,
+  suggested,
+  cap,
+  provisional,
+  unit,
+}: {
+  curve: { bid: number; p_win: number; expected_profit: number }[];
+  suggested: { bid: number; p_win: number; expected_profit: number } | null;
+  cap: number | null;
+  provisional: boolean;
+  unit: string;
+}) {
+  const { points, start } = useMemo(() => explorerCurve(curve, suggested, cap), [curve, suggested, cap]);
   const [i, setI] = useState(start);
   useEffect(() => setI(start), [start]);
-  const pt = curve[Math.min(i, curve.length - 1)];
+  if (!points.length) return null;
+  const pt = points[Math.min(i, points.length - 1)];
+  const atSuggested = suggested != null && Math.abs(pt.bid - suggested.bid) < 1e-9;
   return (
     <Card data-testid="bid-explorer">
       <CardHeader>
@@ -699,27 +732,46 @@ function BidExplorer({ curve, recommended, unit }: { curve: { bid: number; p_win
           <div>
             <div className="text-xs text-muted-foreground">If you bid</div>
             <div className="num text-lg font-semibold">{money(pt.bid)}</div>
-            <div className="text-xs text-muted-foreground">per {unit}</div>
+            <div className="text-xs text-muted-foreground">{atSuggested ? "our suggestion" : `per ${unit}`}</div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Chance to win</div>
             <div className="num text-lg font-semibold text-primary">{pct(pt.p_win)}</div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Expected profit</div>
-            <div className={cn("num text-lg font-semibold", pt.expected_profit > 0 ? "text-success" : "text-destructive")}>{money(pt.expected_profit, { digits: 0 })}</div>
+            <div className="text-xs text-muted-foreground">{provisional ? "Expected profit (est.)" : "Expected profit"}</div>
+            <div
+              className={cn(
+                "num text-lg font-semibold",
+                pt.expected_profit > 0 ? (provisional ? "text-foreground" : "text-success") : "text-destructive",
+              )}
+            >
+              {provisional ? "~" : ""}
+              {money(pt.expected_profit, { digits: 0 })}
+            </div>
           </div>
         </div>
         <input
           type="range"
           min={0}
-          max={curve.length - 1}
-          value={i}
+          max={points.length - 1}
+          value={Math.min(i, points.length - 1)}
           onChange={(e) => setI(Number(e.target.value))}
           className="w-full accent-[hsl(var(--primary))]"
           aria-label="Try a bid"
         />
-        <SimpleCurve curve={curve} recommended={recommended} picked={pt.bid} />
+        <SimpleCurve curve={points} recommended={suggested?.bid ?? null} picked={pt.bid} />
+        {(provisional || cap != null) && (
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            {provisional && (
+              <li>
+                Your cost is assumed until a supplier quotes, so higher prices can look more profitable than they are. That&apos;s why the
+                suggestion stays where you&apos;re likely to win.
+              </li>
+            )}
+            {cap != null && <li>DLA won&apos;t consider bids above {money(cap)} for this line (its automated price band), so the slider stops there.</li>}
+          </ul>
+        )}
       </CardContent>
     </Card>
   );
@@ -781,7 +833,7 @@ function MathsPanels({ line, guessOnly, profiles }: { line: Line; guessOnly: boo
       {r && ex.evaluation && typeof ex.evaluation === "object" ? <EvaluationBox ev={ex.evaluation as EvaluationInfo} /> : null}
       {r && ex.sensitivity && typeof ex.sensitivity === "object" && !r.no_bid ? <SensitivityBox s={ex.sensitivity as SensitivityInfo} base={r.recommended_bid} /> : null}
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Why this price</CardTitle>
@@ -816,7 +868,8 @@ function MathsPanels({ line, guessOnly, profiles }: { line: Line; guessOnly: boo
             <CardTitle>Competition</CardTitle>
             {ex.contestability ? (
               <CardDescription data-testid="contestability">
-                Winnable by a broker: {pct(ex.contestability.p_winnable)}. {ex.contestability.reason.charAt(0).toUpperCase() + ex.contestability.reason.slice(1)}.
+                Resellers like you won {pct(ex.contestability.p_winnable)} of past awards here (manufacturers won the rest). This is separate from
+                the chance to win at your bid. {ex.contestability.reason.charAt(0).toUpperCase() + ex.contestability.reason.slice(1)}.
               </CardDescription>
             ) : null}
           </CardHeader>
@@ -989,9 +1042,26 @@ function LineSection({ line, sol, voiceEnabled, demo, multi }: { line: Line; sol
 
       <DecisionCard line={line} sn={sol.solicitation_number} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {!guessOnly && (ex.curve ?? []).length > 1 ? (
-          <BidExplorer curve={ex.curve!} recommended={r?.recommended_bid ?? null} unit={line.unit_of_issue ?? "unit"} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        {!guessOnly && !r?.no_bid && (ex.curve ?? []).length > 1 ? (
+          <BidExplorer
+            curve={ex.curve!}
+            suggested={
+              r?.recommended_bid != null && r.p_win_at_recommended != null
+                ? { bid: r.recommended_bid, p_win: r.p_win_at_recommended, expected_profit: r.expected_profit ?? 0 }
+                : null
+            }
+            cap={(ex as { evaluation?: { cap_bid?: number | null } }).evaluation?.cap_bid ?? null}
+            provisional={Boolean(r?.provisional)}
+            unit={line.unit_of_issue ?? "unit"}
+          />
+        ) : r?.no_bid ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Try a different price</CardTitle>
+              <CardDescription>Not shown for lines we&apos;d skip: the reasons above apply at any price.</CardDescription>
+            </CardHeader>
+          </Card>
         ) : (
           <Card>
             <CardHeader>
@@ -1041,7 +1111,7 @@ function LineSection({ line, sol, voiceEnabled, demo, multi }: { line: Line; sol
         </div>
 
         {tab === "history" && (
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 2xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
             <Card>
               <CardHeader>
                 <CardTitle>{maths ? "Procurement history" : "Every past award"}</CardTitle>

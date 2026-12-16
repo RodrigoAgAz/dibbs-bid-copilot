@@ -28,6 +28,7 @@ from app.models import (
     SupplierContact,
     SupplierQuote,
 )
+from app.pipelines.names import contract_base
 from app.schemas.rfq import (
     ActualBidIn,
     ActualCostIn,
@@ -126,6 +127,15 @@ def _line_detail(ctx: TenantContext, line: SolicitationLine, org: Organization) 
     awards = db.execute(
         select(AwardHistory).where(AwardHistory.nsn == line.nsn).order_by(AwardHistory.award_date)
     ).scalars().all()
+    # A contract and its modification ("...P00001", same date and quantity) are one award, not two.
+    seen: set[tuple] = set()
+    unique = []
+    for a in awards:
+        key = (contract_base(a.contract_number), a.award_date, float(a.quantity))
+        if key not in seen:
+            seen.add(key)
+            unique.append(a)
+    awards = unique
     cages = {a.awardee_cage for a in awards if a.awardee_cage}
     names = {c.cage_code: c.name for c in db.execute(select(Company).where(Company.cage_code.in_(cages))).scalars()} if cages else {}
     sources = db.execute(select(ApprovedSource).where(ApprovedSource.nsn == line.nsn)).scalars().all()
